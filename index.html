@@ -1,0 +1,3993 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6c95d" />
+    <title>Dinner rush</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Courier New", monospace;
+        background: #f6c95d;
+        color: #38251d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      :focus-visible {
+        outline: 4px solid #185c32;
+        outline-offset: 3px;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100svh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background-color: #b77748;
+        background-image:
+          linear-gradient(90deg, rgb(71 45 34 / 22%) 2px, transparent 2px),
+          linear-gradient(rgb(71 45 34 / 22%) 2px, transparent 2px),
+          linear-gradient(90deg, transparent 31px, rgb(255 221 154 / 28%) 31px 33px, transparent 33px),
+          linear-gradient(transparent 31px, rgb(255 221 154 / 28%) 31px 33px, transparent 33px);
+        background-size: 32px 32px, 32px 32px, 64px 64px, 64px 64px;
+      }
+
+      .kitchen-scene {
+        position: fixed;
+        z-index: 0;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .kitchen-scene::before,
+      .kitchen-scene::after {
+        position: absolute;
+        right: 0;
+        left: 0;
+        content: "";
+      }
+
+      .kitchen-scene::before {
+        top: 0;
+        height: 7%;
+        border-bottom: 6px solid #38251d;
+        background: repeating-linear-gradient(90deg, #e1a95e 0 32px, #cc894b 32px 64px);
+      }
+
+      .kitchen-scene::after {
+        bottom: 0;
+        height: 10%;
+        border-top: 8px solid #38251d;
+        background: repeating-linear-gradient(90deg, #a94c37 0 40px, #bd5b3e 40px 80px);
+        box-shadow: inset 0 6px 0 rgb(255 243 211 / 20%);
+      }
+
+      .work-area {
+        position: absolute;
+        top: 9%;
+        width: clamp(106px, 23vw, 240px);
+        height: clamp(134px, 24vh, 218px);
+        border: 8px solid #38251d;
+        background:
+          repeating-linear-gradient(0deg, #d6b77c 0 12px, #c8a86c 12px 24px);
+        box-shadow: 8px 8px 0 rgb(56 37 29 / 55%);
+      }
+
+      .work-area-prep {
+        left: 4%;
+      }
+
+      .work-area-serve {
+        right: 4%;
+      }
+
+      .cutting-board {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        left: 8px;
+        height: 43%;
+        border: 5px solid #38251d;
+        background:
+          linear-gradient(90deg, transparent 48%, rgb(56 37 29 / 16%) 48% 52%, transparent 52%),
+          #d99b58;
+        box-shadow: inset 0 0 0 4px #edbd76;
+      }
+
+      .food-pixel {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: #e9533d;
+        box-shadow: 10px 0 #e9533d, 0 10px #6aa34d, 10px 10px #f4d45c;
+        animation: food-toss 0.9s steps(2, end) infinite;
+      }
+
+      .food-pixel-one {
+        top: 18px;
+        left: 22px;
+      }
+
+      .food-pixel-two {
+        top: 27px;
+        right: 24px;
+        background: #f4d45c;
+        box-shadow: 10px 0 #f4d45c, 0 10px #e9533d, 10px 10px #6aa34d;
+        animation-delay: -0.45s;
+      }
+
+      .chef-sprite {
+        position: absolute;
+        bottom: 4px;
+        left: 50%;
+        width: clamp(72px, 12vw, 94px);
+        height: auto;
+        overflow: visible;
+        image-rendering: pixelated;
+        shape-rendering: crispEdges;
+        transform: translateX(-50%);
+        filter: drop-shadow(4px 4px 0 rgb(56 37 29 / 45%));
+        --wander-distance: clamp(12px, 2.2vw, 34px);
+        animation: chef-wander 4.8s steps(8, end) infinite alternate;
+      }
+
+      .work-area-serve .chef-sprite {
+        animation-duration: 5.6s;
+        animation-delay: -2.4s;
+      }
+
+      .chef-leg-left,
+      .chef-leg-right {
+        transform-box: fill-box;
+      }
+
+      .chef-leg-left {
+        transform-origin: center top;
+        animation: left-step 0.48s steps(2, end) infinite alternate;
+      }
+
+      .chef-leg-right {
+        transform-origin: center top;
+        animation: right-step 0.48s steps(2, end) infinite alternate;
+      }
+
+      .chop-arm {
+        transform-box: view-box;
+        transform-origin: 7px 19px;
+        animation: chopping 0.42s steps(2, end) infinite;
+      }
+
+      .serve-arm {
+        transform-box: view-box;
+        transform-origin: 33px 19px;
+        animation: serving 0.8s steps(2, end) infinite;
+      }
+
+      .ready-plate {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        width: 22px;
+        height: 22px;
+        border: 5px solid #38251d;
+        background: var(--ingredient-color, #fff3d3);
+        box-shadow: inset 0 0 0 3px #8fc05a;
+        animation: plate-ready 1.2s steps(2, end) infinite;
+      }
+
+      @keyframes chopping {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+
+        50% {
+          transform: translateY(4px);
+        }
+      }
+
+      @keyframes serving {
+        0%,
+        100% {
+          transform: translate(0, 0);
+        }
+
+        50% {
+          transform: translate(-3px, -4px);
+        }
+      }
+
+      @keyframes food-toss {
+        0%,
+        100% {
+          translate: 0 0;
+        }
+
+        50% {
+          translate: 0 -3px;
+        }
+      }
+
+      @keyframes plate-ready {
+        0%,
+        70%,
+        100% {
+          background-color: #fff3d3;
+        }
+
+        85% {
+          background-color: #f4d45c;
+        }
+      }
+
+      @keyframes chef-wander {
+        0%,
+        100% {
+          translate: calc(var(--wander-distance) * -1) 0;
+        }
+
+        50% {
+          translate: var(--wander-distance) -2px;
+        }
+      }
+
+      @keyframes left-step {
+        0%,
+        100% {
+          transform: translateX(-2px) rotate(-3deg);
+        }
+
+        50% {
+          transform: translateX(3px) rotate(3deg);
+        }
+      }
+
+      @keyframes right-step {
+        0%,
+        100% {
+          transform: translateX(3px) rotate(3deg);
+        }
+
+        50% {
+          transform: translateX(-2px) rotate(-3deg);
+        }
+      }
+
+      .menu {
+        position: relative;
+        z-index: 1;
+        isolation: isolate;
+        width: min(100% - 32px, 560px);
+        padding: clamp(36px, 8vh, 64px) 24px;
+        text-align: center;
+      }
+
+      .menu::before {
+        position: absolute;
+        z-index: -1;
+        inset: 8px 0;
+        border: 8px solid #38251d;
+        background: rgb(255 243 211 / 84%);
+        box-shadow: 8px 8px 0 #38251d;
+        content: "";
+      }
+
+      .sign {
+        display: inline-block;
+        margin-bottom: 16px;
+        padding: 8px 12px;
+        border: 4px solid #38251d;
+        background: #f3a14c;
+        box-shadow: 4px 4px 0 #38251d;
+        font-size: clamp(0.65rem, 2.8vw, 0.8rem);
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        color: #d94d3b;
+        font-size: clamp(2.8rem, 11vw, 5.2rem);
+        font-weight: 1000;
+        letter-spacing: -0.09em;
+        line-height: 0.88;
+        text-shadow: 5px 5px 0 #38251d;
+      }
+
+      h1 span {
+        display: block;
+        color: #f1a443;
+        font-size: 0.74em;
+        letter-spacing: 0.03em;
+        text-shadow: 5px 5px 0 #38251d;
+      }
+
+      .tagline {
+        margin: 24px 0 26px;
+        font-size: clamp(0.78rem, 3vw, 0.95rem);
+        font-weight: 700;
+        text-shadow: 1px 1px 0 #fff3d3;
+      }
+
+      .play-button {
+        min-width: 170px;
+        padding: 14px 28px;
+        border: 4px solid #38251d;
+        background: #347b42;
+        box-shadow: 6px 6px 0 #38251d;
+        color: #fff8e9;
+        cursor: pointer;
+        font: inherit;
+        font-size: 1.1rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transition: transform 100ms steps(2, end), box-shadow 100ms steps(2, end), background 100ms steps(2, end);
+      }
+
+      .play-button:hover {
+        transform: translate(-2px, -2px);
+        background: #286936;
+        box-shadow: 8px 8px 0 #38251d;
+      }
+
+      .play-button:active {
+        transform: translate(4px, 4px);
+        box-shadow: 2px 2px 0 #38251d;
+      }
+
+      .play-button:focus-visible {
+        outline: 4px dashed #d94d3b;
+        outline-offset: 5px;
+      }
+
+      .worker-select {
+        position: relative;
+        z-index: 1;
+        isolation: isolate;
+        width: min(100% - 32px, 760px);
+        max-height: calc(100svh - 32px);
+        overflow-y: auto;
+        padding: clamp(20px, 5vh, 36px);
+        text-align: center;
+      }
+
+      .worker-select[hidden] {
+        display: none;
+      }
+
+      .worker-select::before {
+        position: absolute;
+        z-index: -1;
+        inset: 8px;
+        border: 8px solid #38251d;
+        background: rgb(255 243 211 / 92%);
+        box-shadow: 8px 8px 0 #38251d;
+        content: "";
+      }
+
+      .worker-select h2 {
+        margin: 0;
+        color: #d94d3b;
+        font-size: clamp(1.6rem, 6vw, 2.4rem);
+        text-shadow: 3px 3px 0 #38251d;
+      }
+
+      .worker-intro {
+        margin: 10px 0 20px;
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+
+      .tutorial-tips {
+        display: grid;
+        max-width: 560px;
+        gap: 12px;
+        margin: 24px auto;
+        padding: 0;
+        list-style: none;
+        text-align: left;
+      }
+
+      .tutorial-tip {
+        display: grid;
+        grid-template-columns: 40px 1fr;
+        gap: 4px 12px;
+        align-items: center;
+        padding: 12px;
+        border: 3px solid #38251d;
+        background: #fff8e9;
+        box-shadow: 3px 3px 0 rgb(56 37 29 / 45%);
+      }
+
+      .tutorial-step {
+        display: grid;
+        grid-row: span 2;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border: 3px solid #38251d;
+        background: #f3a14c;
+        font-weight: 900;
+      }
+
+      .tutorial-tip strong {
+        font-size: 0.95rem;
+      }
+
+      .tutorial-tip p {
+        margin: 0;
+        font-size: 0.8rem;
+      }
+
+      .round-scoreboard {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin: 18px 0;
+      }
+
+      .round-metric {
+        min-width: 120px;
+        padding: 8px 12px;
+        border: 3px solid #38251d;
+        background: #fff8e9;
+        box-shadow: 3px 3px 0 rgb(56 37 29 / 45%);
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      .round-metric strong {
+        display: block;
+        margin-top: 2px;
+        color: #d94d3b;
+        font-size: 1.15rem;
+      }
+
+      .order-ticket {
+        position: relative;
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 16px;
+        border: 2px solid #b39a70;
+        background: repeating-linear-gradient(
+          to bottom,
+          #fffdf5 0 18px,
+          #e6edf2 19px 20px
+        );
+        box-shadow: 3px 4px 0 rgb(56 37 29 / 32%);
+      }
+
+      .order-ticket::after {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 18px;
+        height: 18px;
+        background: linear-gradient(225deg, #e7dcc6 0 49%, #b39a70 50% 54%, #fffdf5 55%);
+        clip-path: polygon(0 0, 100% 0, 100% 100%);
+        content: "";
+      }
+
+      .order-ticket-label {
+        display: block;
+        padding-bottom: 2px;
+        border-bottom: 1px dashed #b39a70;
+        color: #765432;
+        font-size: 0.75rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .order-ticket p {
+        margin: 8px 0 0;
+        font-size: clamp(1.05rem, 4vw, 1.4rem);
+        font-weight: 900;
+      }
+
+      .dish-options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        max-width: 520px;
+        margin: 20px auto 0;
+      }
+
+      .dish-choice {
+        min-height: 64px;
+        padding: 10px 6px;
+        border: 4px solid #38251d;
+        background: #fff8e9;
+        box-shadow: 4px 4px 0 #38251d;
+        color: #38251d;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 900;
+        transition: transform 100ms steps(2, end), box-shadow 100ms steps(2, end), background 100ms steps(2, end);
+      }
+
+      .dish-choice:hover {
+        transform: translate(-2px, -2px);
+        background: #e7f2d5;
+        box-shadow: 6px 6px 0 #38251d;
+      }
+
+      .dish-choice:focus-visible,
+      .round-restart:focus-visible {
+        outline: 4px dashed #d94d3b;
+        outline-offset: 4px;
+      }
+
+      .round-feedback {
+        min-height: 1.3em;
+        margin: 18px 0 0;
+        color: #347b42;
+        font-size: 0.85rem;
+        font-weight: 900;
+      }
+
+      .round-complete h3 {
+        margin: 22px 0 8px;
+        color: #347b42;
+        font-size: 1.5rem;
+      }
+
+      .round-complete p {
+        margin: 0;
+        font-weight: 700;
+      }
+
+      .round-restart {
+        min-width: 150px;
+        padding: 10px 18px;
+        border: 4px solid #38251d;
+        background: #347b42;
+        box-shadow: 4px 4px 0 #38251d;
+        color: #fff8e9;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .restaurant-game {
+        position: fixed;
+        z-index: 4;
+        inset: 0;
+        overflow: hidden;
+        background: #c8a86c;
+      }
+
+      .restaurant-game[hidden] {
+        display: none;
+      }
+
+      .restaurant-hud {
+        position: absolute;
+        z-index: 2;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: 178px;
+        padding: 8px 14px;
+        border-bottom: 6px solid #38251d;
+        background: rgb(255 243 211 / 97%);
+      }
+
+      .restaurant-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .restaurant-title {
+        margin: 0;
+        color: #d94d3b;
+        font-size: clamp(1.2rem, 3vw, 1.7rem);
+        text-shadow: 2px 2px 0 #38251d;
+      }
+
+      .restaurant-worker-label {
+        margin: 2px 0 8px;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      #round-play {
+        display: grid;
+        grid-template-columns: minmax(165px, 0.85fr) minmax(175px, 1fr) minmax(250px, 1.3fr);
+        gap: 8px 12px;
+        align-items: center;
+      }
+
+      #round-play[hidden] {
+        display: none;
+      }
+
+      .restaurant-game .round-scoreboard {
+        gap: 8px;
+        margin: 0;
+      }
+
+      .restaurant-game .round-metric {
+        min-width: 0;
+        flex: 1;
+        padding: 6px 8px;
+        font-size: 0.7rem;
+      }
+
+      .restaurant-game .round-metric strong {
+        font-size: 1rem;
+      }
+
+      .restaurant-game .order-ticket {
+        min-height: 52px;
+        margin: 0;
+        padding: 6px 10px;
+      }
+
+      .restaurant-game .order-ticket-label {
+        font-size: 0.65rem;
+      }
+
+      .restaurant-game .order-ticket p {
+        margin-top: 4px;
+        font-size: 0.85rem;
+      }
+
+      .restaurant-game .dish-options {
+        gap: 6px;
+        margin: 0;
+      }
+
+      .restaurant-game .dish-choice {
+        min-height: 42px;
+        font-size: 0.72rem;
+      }
+
+      .restaurant-game .dish-choice:disabled {
+        cursor: default;
+        opacity: 0.65;
+      }
+
+      .restaurant-game .ingredient-choice {
+        cursor: default;
+        background: var(--ingredient-color, #fff8e9);
+      }
+
+      .restaurant-game .ingredient-choice:hover {
+        transform: none;
+        background: var(--ingredient-color, #fff8e9);
+        box-shadow: 4px 4px 0 #38251d;
+      }
+
+      .restaurant-game .ingredient-choice.collected {
+        border-color: #347b42;
+        color: #24512d;
+      }
+
+      .cook-progress {
+        grid-column: 1 / -1;
+        height: 12px;
+        overflow: hidden;
+        border: 2px solid #38251d;
+        background: #d7c7a2;
+      }
+
+      .cook-progress[hidden] {
+        display: none;
+      }
+
+      .cook-progress-fill {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: #4f9b59;
+      }
+
+      .cook-progress.cooking .cook-progress-fill {
+        animation: cook-progress-fill 2s linear forwards;
+      }
+
+      @keyframes cook-progress-fill {
+        to {
+          width: 100%;
+        }
+      }
+
+      .restaurant-game .round-feedback {
+        grid-column: 1 / -1;
+        min-height: 1em;
+        margin: 0;
+        font-size: 0.72rem;
+      }
+
+      .restaurant-game .round-complete {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+        padding: 12px 0;
+      }
+
+      .restaurant-game .round-complete[hidden] {
+        display: none;
+      }
+
+      .restaurant-game .round-complete h3 {
+        margin: 0;
+        font-size: 1.2rem;
+      }
+
+      .restaurant-game .round-complete p {
+        font-size: 0.85rem;
+      }
+
+      .restaurant-floor {
+        position: absolute;
+        inset: 178px 0 0;
+        overflow: hidden;
+        border-top: 8px solid #38251d;
+        background-color: #83755f;
+        background-image:
+          linear-gradient(90deg, transparent 30px, rgb(56 37 29 / 18%) 30px 32px, transparent 32px),
+          linear-gradient(transparent 30px, rgb(56 37 29 / 18%) 30px 32px, transparent 32px);
+        background-size: 32px 32px;
+      }
+
+      .service-room-wall {
+        position: absolute;
+        z-index: 4;
+        border: 2px solid #38251d;
+        background: repeating-linear-gradient(90deg, #70513a 0 18px, #896545 18px 22px);
+        box-shadow: 0 3px 0 rgb(56 37 29 / 55%);
+      }
+
+      .room-wall-top {
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 14px;
+      }
+
+      .room-wall-left {
+        top: 0;
+        left: 0;
+        width: 14px;
+        height: 100%;
+      }
+
+      .room-wall-right {
+        top: 0;
+        right: 0;
+        width: 14px;
+        height: 100%;
+      }
+
+      .room-wall-bottom-left,
+      .room-wall-bottom-right {
+        top: 84%;
+        height: 14px;
+      }
+
+      .room-wall-bottom-left {
+        left: 0;
+        width: 4%;
+      }
+
+      .room-wall-bottom-right {
+        left: calc(4% + 84px);
+        right: 0;
+      }
+
+      .service-door {
+        position: absolute;
+        z-index: 6;
+        top: 84%;
+        left: 4%;
+        width: 84px;
+        height: 14px;
+        transform-origin: left center;
+        border: 3px solid #38251d;
+        background: #b87942;
+        box-shadow: inset 0 0 0 2px #dca35f, 2px 2px 0 rgb(56 37 29 / 55%);
+        transition: transform 260ms ease-in-out;
+      }
+
+      .service-door::after {
+        position: absolute;
+        top: 2px;
+        right: 7px;
+        width: 4px;
+        height: 4px;
+        border: 1px solid #38251d;
+        background: #f4d45c;
+        content: "";
+      }
+
+      .service-door.open {
+        transform: rotate(-90deg);
+      }
+
+      .kitchen-counter {
+        position: absolute;
+        top: 6%;
+        left: 24%;
+        display: block;
+        width: 52%;
+        height: 84px;
+        border: 6px solid #38251d;
+        background: repeating-linear-gradient(90deg, #a94c37 0 22px, #bd5b3e 22px 44px);
+        box-shadow: 5px 5px 0 rgb(56 37 29 / 50%);
+        color: #fff3d3;
+      }
+
+      .prep-counter-title {
+        position: absolute;
+        top: 2px;
+        right: 0;
+        left: 0;
+        color: #fff3d3;
+        font-size: 0.5rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-align: center;
+        text-shadow: 1px 1px #38251d;
+      }
+
+      .prep-ingredient {
+        position: absolute;
+        top: 20px;
+        display: flex;
+        width: 30%;
+        height: 50px;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        overflow: hidden;
+        border: 2px solid #38251d;
+        background: #fff3d3;
+        box-shadow: 2px 2px 0 rgb(56 37 29 / 45%);
+        color: #38251d;
+        font-size: clamp(0.42rem, 0.7vw, 0.58rem);
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .prep-ingredient[data-prep-slot="0"] {
+        left: 2%;
+      }
+
+      .prep-ingredient[data-prep-slot="1"] {
+        left: 35%;
+      }
+
+      .prep-ingredient[data-prep-slot="2"] {
+        left: 68%;
+      }
+
+      .prep-ingredient[data-ingredient="bun"],
+      .ingredient-choice[data-ingredient="bun"],
+      .held-ingredient[data-ingredient="bun"] {
+        --ingredient-color: #e8c77a;
+      }
+
+      .prep-ingredient[data-ingredient="patty"],
+      .ingredient-choice[data-ingredient="patty"],
+      .held-ingredient[data-ingredient="patty"] {
+        --ingredient-color: #bb916d;
+      }
+
+      .prep-ingredient[data-ingredient="lettuce"],
+      .ingredient-choice[data-ingredient="lettuce"],
+      .held-ingredient[data-ingredient="lettuce"] {
+        --ingredient-color: #8fca76;
+      }
+
+      .prep-ingredient[data-ingredient="tomato"],
+      .ingredient-choice[data-ingredient="tomato"],
+      .held-ingredient[data-ingredient="tomato"] {
+        --ingredient-color: #ed8370;
+      }
+
+      .prep-ingredient[data-ingredient="cucumber"],
+      .ingredient-choice[data-ingredient="cucumber"],
+      .held-ingredient[data-ingredient="cucumber"] {
+        --ingredient-color: #89c7a2;
+      }
+
+      .prep-ingredient[data-ingredient="broth"],
+      .ingredient-choice[data-ingredient="broth"],
+      .held-ingredient[data-ingredient="broth"] {
+        --ingredient-color: #9dc9df;
+      }
+
+      .prep-ingredient[data-ingredient="carrot"],
+      .ingredient-choice[data-ingredient="carrot"],
+      .held-ingredient[data-ingredient="carrot"] {
+        --ingredient-color: #f2ad63;
+      }
+
+      .prep-ingredient[data-ingredient="potato"],
+      .ingredient-choice[data-ingredient="potato"],
+      .held-ingredient[data-ingredient="potato"] {
+        --ingredient-color: #c2a071;
+      }
+
+      .prep-ingredient-icon {
+        width: 10px;
+        height: 10px;
+        flex: 0 0 10px;
+        border: 2px solid #38251d;
+        background: #d99b42;
+        image-rendering: pixelated;
+      }
+
+      .prep-ingredient[data-ingredient="patty"] .prep-ingredient-icon,
+      .prep-ingredient[data-ingredient="potato"] .prep-ingredient-icon {
+        background: #70452e;
+      }
+
+      .prep-ingredient[data-ingredient="lettuce"] .prep-ingredient-icon,
+      .prep-ingredient[data-ingredient="cucumber"] .prep-ingredient-icon {
+        background: #4f9b59;
+      }
+
+      .prep-ingredient[data-ingredient="tomato"] .prep-ingredient-icon {
+        background: #d94d3b;
+      }
+
+      .prep-ingredient[data-ingredient="broth"] .prep-ingredient-icon {
+        background: #477c96;
+      }
+
+      .prep-ingredient.collected {
+        border-color: #347b42;
+      }
+
+      .prep-ingredient::after {
+        position: absolute;
+        top: 0;
+        right: 1px;
+        color: #347b42;
+        font-size: 0.65rem;
+        content: "";
+      }
+
+      .prep-ingredient.collected::after {
+        content: "X";
+      }
+
+      .prep-gather-progress {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 4px;
+        transform: scaleX(0);
+        transform-origin: left center;
+        background: #4f9b59;
+      }
+
+      .prep-ingredient.gathering {
+        outline: 2px dashed #f4d45c;
+        outline-offset: 1px;
+      }
+
+      .prep-ingredient.gathering .prep-gather-progress {
+        animation: prep-gather-progress 900ms linear forwards;
+      }
+
+      .prep-ingredient.collected .prep-gather-progress {
+        transform: scaleX(1);
+      }
+
+      @keyframes prep-gather-progress {
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      .stove-station {
+        position: absolute;
+        top: 27%;
+        left: 80%;
+        display: grid;
+        width: 12%;
+        height: 44px;
+        place-items: center;
+        border: 6px solid #38251d;
+        background:
+          radial-gradient(circle at 25% 30%, #38251d 0 5px, #d6a06a 6px 8px, transparent 9px),
+          radial-gradient(circle at 75% 30%, #38251d 0 5px, #d6a06a 6px 8px, transparent 9px),
+          radial-gradient(circle at 25% 70%, #38251d 0 5px, #d6a06a 6px 8px, transparent 9px),
+          radial-gradient(circle at 75% 70%, #38251d 0 5px, #d6a06a 6px 8px, transparent 9px),
+          #66706a;
+        box-shadow: 5px 5px 0 rgb(56 37 29 / 50%);
+        color: #fff3d3;
+        font-size: 0.7rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-shadow: 2px 2px #38251d;
+      }
+
+      .kitchen-island {
+        position: absolute;
+        top: 6%;
+        left: 8%;
+        display: block;
+        width: 8%;
+        height: 140px;
+        border: 6px solid #38251d;
+        background: repeating-linear-gradient(90deg, #76956b 0 24px, #88a67c 24px 48px);
+        box-shadow: 5px 5px 0 rgb(56 37 29 / 50%);
+        color: #fff3d3;
+        font-size: 0.54rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-shadow: 2px 2px #38251d;
+      }
+
+      .kitchen-island-label {
+        position: absolute;
+        top: 4px;
+        left: 50%;
+        transform: translateX(-50%);
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+      }
+
+      .plate-station {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        display: flex;
+        width: calc(100% - 18px);
+        height: 54px;
+        transform: translateX(-50%);
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        border: 3px solid #38251d;
+        background: #fff3d3;
+        box-shadow: 2px 2px 0 rgb(56 37 29 / 45%);
+        color: #38251d;
+        font-size: 0.48rem;
+        letter-spacing: 0.02em;
+        text-shadow: none;
+        writing-mode: horizontal-tb;
+      }
+
+      .plate-dish {
+        width: 26px;
+        height: 17px;
+        border: 3px double #38251d;
+        border-radius: 50%;
+        background: radial-gradient(ellipse, #fff 0 42%, #d7c7a2 45% 65%, #fff3d3 68%);
+        box-shadow: 1px 2px 0 rgb(56 37 29 / 30%);
+      }
+
+      .plate-station.plating {
+        outline: 2px dashed #f4d45c;
+        outline-offset: 2px;
+      }
+
+      .plate-station.plated {
+        border-color: #347b42;
+      }
+
+      .plate-progress {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 4px;
+        transform: scaleX(0);
+        transform-origin: left center;
+        background: #4f9b59;
+      }
+
+      .plate-station.plating .plate-progress {
+        animation: plate-progress-fill 900ms linear forwards;
+      }
+
+      .plate-station.plated .plate-progress {
+        transform: scaleX(1);
+      }
+
+      @keyframes plate-progress-fill {
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      .salad-prep-screen {
+        position: absolute;
+        z-index: 10;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        overflow-y: auto;
+        padding: clamp(12px, 3vw, 30px);
+        background: rgb(56 37 29 / 88%);
+      }
+
+      .salad-prep-screen[hidden] {
+        display: none;
+      }
+
+      .salad-prep-panel {
+        width: min(960px, 100%);
+        max-height: 100%;
+        overflow: auto;
+        padding: clamp(14px, 3vw, 28px);
+        border: 6px solid #38251d;
+        background: #fff3d3;
+        box-shadow: 8px 8px 0 rgb(0 0 0 / 35%);
+      }
+
+      .salad-prep-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .salad-prep-header h2 {
+        margin: 0;
+        color: #347b42;
+        font-size: clamp(1.2rem, 3vw, 1.8rem);
+        text-shadow: 2px 2px #38251d;
+      }
+
+      .salad-prep-header p {
+        margin: 0;
+        font-size: 0.8rem;
+        font-weight: 900;
+      }
+
+      .salad-prep-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(220px, 0.7fr);
+        gap: 18px;
+      }
+
+      .salad-board {
+        position: relative;
+        min-height: 340px;
+        overflow: hidden;
+        border: 8px solid #38251d;
+        background:
+          repeating-linear-gradient(0deg, transparent 0 28px, rgb(56 37 29 / 14%) 29px 31px),
+          repeating-linear-gradient(90deg, #bd8550 0 36px, #b27b48 36px 40px);
+        box-shadow: inset 0 0 0 4px #dca35f, 4px 4px 0 rgb(56 37 29 / 45%);
+      }
+
+      .salad-board-label {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        padding: 4px 6px;
+        border: 2px solid #38251d;
+        background: #fff3d3;
+        font-size: 0.62rem;
+        font-weight: 900;
+      }
+
+      .salad-current-ingredient {
+        position: absolute;
+        top: 30%;
+        left: 26%;
+        display: grid;
+        width: 76px;
+        height: 66px;
+        place-items: center;
+        border: 4px solid #38251d;
+        background: var(--ingredient-color, #8fca76);
+        box-shadow: 4px 4px 0 rgb(56 37 29 / 40%);
+        font-size: 0.62rem;
+        font-weight: 900;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      .salad-current-ingredient[data-ingredient="lettuce"] {
+        --ingredient-color: #8fca76;
+      }
+
+      .salad-current-ingredient[data-ingredient="tomato"] {
+        --ingredient-color: #ed8370;
+      }
+
+      .salad-current-ingredient[data-ingredient="cucumber"] {
+        --ingredient-color: #89c7a2;
+      }
+
+      .salad-knife {
+        position: absolute;
+        z-index: 2;
+        top: 16%;
+        left: 52%;
+        width: 15px;
+        height: 68px;
+        transform: rotate(32deg);
+        border: 3px solid #38251d;
+        background: #d7e1df;
+        box-shadow: 2px 2px 0 rgb(56 37 29 / 40%);
+      }
+
+      .salad-knife::after {
+        position: absolute;
+        bottom: -19px;
+        left: -4px;
+        width: 17px;
+        height: 22px;
+        border: 3px solid #38251d;
+        background: #a94c37;
+        content: "";
+      }
+
+      .salad-board.chopping .salad-knife {
+        animation: salad-chop 220ms steps(2, end) 1;
+      }
+
+      .salad-board.chopping .salad-current-ingredient {
+        animation: salad-shake 100ms steps(2, end) 2;
+      }
+
+      @keyframes salad-chop {
+        0%, 100% {
+          transform: translate(0, 0) rotate(32deg);
+        }
+
+        50% {
+          transform: translate(-26px, 48px) rotate(32deg);
+        }
+      }
+
+      @keyframes salad-shake {
+        0%, 100% {
+          transform: translateX(0);
+        }
+
+        50% {
+          transform: translateX(3px);
+        }
+      }
+
+      .salad-plate {
+        position: absolute;
+        right: 7%;
+        bottom: 8%;
+        display: flex;
+        width: 164px;
+        height: 164px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 20px;
+        border: 10px double #38251d;
+        border-radius: 50%;
+        background: #fff8e9;
+        box-shadow: 5px 6px 0 rgb(56 37 29 / 50%), inset 0 0 0 4px #d7c7a2;
+      }
+
+      .salad-plate-label {
+        font-size: 0.6rem;
+        font-weight: 900;
+      }
+
+      .salad-plate-items {
+        display: flex;
+        min-height: 50px;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-content: center;
+        gap: 4px;
+      }
+
+      .salad-chopped-piece {
+        width: 12px;
+        height: 12px;
+        border: 2px solid #38251d;
+        background: var(--ingredient-color);
+        box-shadow: 1px 1px 0 rgb(56 37 29 / 35%);
+      }
+
+      .salad-chopped-piece[data-ingredient="lettuce"] {
+        --ingredient-color: #8fca76;
+      }
+
+      .salad-chopped-piece[data-ingredient="tomato"] {
+        --ingredient-color: #ed8370;
+      }
+
+      .salad-chopped-piece[data-ingredient="cucumber"] {
+        --ingredient-color: #89c7a2;
+      }
+
+      .salad-recipe-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+        border: 4px solid #38251d;
+        background: #fff8e9;
+        box-shadow: 3px 3px 0 rgb(56 37 29 / 35%);
+      }
+
+      .salad-recipe-panel h3 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .salad-recipe-list {
+        display: grid;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .salad-recipe-step {
+        display: flex;
+        min-height: 34px;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 8px;
+        border: 2px solid #d7c7a2;
+        background: #fff3d3;
+        font-size: 0.78rem;
+        font-weight: 900;
+      }
+
+      .salad-recipe-step::before {
+        width: 12px;
+        height: 12px;
+        flex: 0 0 12px;
+        border: 2px solid #38251d;
+        background: var(--ingredient-color);
+        content: "";
+      }
+
+      .salad-recipe-step[data-ingredient="lettuce"] {
+        --ingredient-color: #8fca76;
+      }
+
+      .salad-recipe-step[data-ingredient="tomato"] {
+        --ingredient-color: #ed8370;
+      }
+
+      .salad-recipe-step[data-ingredient="cucumber"] {
+        --ingredient-color: #89c7a2;
+      }
+
+      .salad-recipe-step.up-next {
+        border-color: #d99b42;
+        outline: 2px dashed #d99b42;
+      }
+
+      .salad-recipe-step.chopped {
+        border-color: #347b42;
+        color: #347b42;
+      }
+
+      .salad-recipe-step.chopped::after {
+        margin-left: auto;
+        content: "DONE";
+      }
+
+      .salad-timing-label {
+        margin: 0;
+        font-size: 0.72rem;
+        font-weight: 900;
+      }
+
+      .salad-timing-meter {
+        position: relative;
+        height: 28px;
+        overflow: hidden;
+        border: 3px solid #38251d;
+        background: #f0b37b;
+        box-shadow: 2px 2px 0 rgb(56 37 29 / 25%);
+      }
+
+      .salad-timing-target {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 40%;
+        width: 20%;
+        background: #70ba69;
+      }
+
+      .salad-timing-marker {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 6px;
+        transform: translateX(-50%);
+        border: 1px solid #fff8e9;
+        background: #38251d;
+        box-shadow: 0 0 0 1px #38251d;
+      }
+
+      .salad-assist-button,
+      .salad-chop-button,
+      .salad-ready-button {
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 3px solid #38251d;
+        background: #347b42;
+        box-shadow: 3px 3px 0 #38251d;
+        color: #fff8e9;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 900;
+      }
+
+      .salad-assist-button {
+        background: #e7f2d5;
+        color: #38251d;
+      }
+
+      .salad-ready-button {
+        background: #b43a2d;
+      }
+
+      .salad-chop-button:disabled,
+      .salad-ready-button:disabled {
+        cursor: default;
+        opacity: 0.5;
+      }
+
+      .salad-prep-feedback {
+        min-height: 2.4em;
+        margin: 0;
+        color: #347b42;
+        font-size: 0.75rem;
+        font-weight: 900;
+      }
+
+      .service-bar {
+        position: absolute;
+        top: 60%;
+        left: 30%;
+        display: grid;
+        width: 40%;
+        height: 44px;
+        place-items: center;
+        border: 7px solid #38251d;
+        background: repeating-linear-gradient(90deg, #a96e3e 0 30px, #bd8550 30px 60px);
+        box-shadow: 5px 5px 0 rgb(56 37 29 / 55%);
+        color: #fff3d3;
+        font-size: 0.75rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        text-shadow: 2px 2px #38251d;
+      }
+
+      .bar-station {
+        position: absolute;
+        z-index: 2;
+        top: 50%;
+        display: grid;
+        width: 76px;
+        height: 36px;
+        place-items: center;
+        border: 3px dashed #fff3d3;
+        background: rgb(56 37 29 / 35%);
+        color: #fff3d3;
+        font-size: 0.62rem;
+        font-weight: 900;
+        text-shadow: 1px 1px #38251d, -1px -1px #38251d;
+      }
+
+      .bar-station.active {
+        outline: 4px dashed #f4d45c;
+        outline-offset: 4px;
+        background: rgb(244 212 92 / 38%);
+      }
+
+      .station-one {
+        left: 33%;
+      }
+
+      .station-two {
+        left: calc(50% - 38px);
+      }
+
+      .station-three {
+        right: 33%;
+      }
+
+      .bar-customer {
+        position: absolute;
+        z-index: 1;
+        top: 74%;
+        width: 24px;
+        height: 38px;
+        opacity: 0;
+        image-rendering: pixelated;
+      }
+
+      .bar-customer::before {
+        position: absolute;
+        z-index: 2;
+        top: 0;
+        left: 5px;
+        width: 14px;
+        height: 14px;
+        border: 3px solid #38251d;
+        background: #e9ac78;
+        box-shadow: inset -3px -2px #d18d60;
+        content: "";
+      }
+
+      .bar-customer::after {
+        position: absolute;
+        z-index: 2;
+        bottom: 0;
+        left: 2px;
+        width: 20px;
+        height: 19px;
+        border: 3px solid #38251d;
+        background: #4f7390;
+        box-shadow: inset -4px 0 #3f5f78;
+        content: "";
+      }
+
+      .customer-chair {
+        position: absolute;
+        z-index: 1;
+        top: 18px;
+        left: 6px;
+        display: none;
+        width: 12px;
+        height: 18px;
+        border: 2px solid #38251d;
+        background: #b87942;
+      }
+
+      .customer-thought {
+        position: absolute;
+        z-index: 3;
+        bottom: 30px;
+        left: -5px;
+        display: flex;
+        width: 34px;
+        height: 23px;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        transform: translateY(3px);
+        border: 3px solid #38251d;
+        background: #fffdf5;
+        box-shadow: 2px 2px 0 #38251d;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 120ms ease-out, transform 120ms ease-out;
+      }
+
+      .customer-food-icon {
+        display: none;
+        width: 18px;
+        height: 16px;
+        image-rendering: pixelated;
+        background-repeat: no-repeat;
+      }
+
+      .customer-thinking-dots {
+        display: none;
+        align-items: center;
+        gap: 3px;
+      }
+
+      .customer-thinking-dots span {
+        width: 4px;
+        height: 4px;
+        background: #38251d;
+      }
+
+      .bar-customer.thinking .customer-thinking-dots {
+        display: flex;
+      }
+
+      .bar-customer.ordered .customer-food-icon {
+        display: block;
+      }
+
+      .customer-food-icon[data-dish="burger"] {
+        background-image:
+          linear-gradient(#d99b42 0 0),
+          linear-gradient(#4f9b59 0 0),
+          linear-gradient(#f4d45c 0 0),
+          linear-gradient(#70452e 0 0),
+          linear-gradient(#d99b42 0 0);
+        background-size: 12px 3px, 16px 2px, 12px 2px, 14px 3px, 12px 3px;
+        background-position: 3px 0, 1px 3px, 3px 5px, 2px 7px, 3px 10px;
+      }
+
+      .customer-food-icon[data-dish="salad"] {
+        background-image:
+          linear-gradient(#4f9b59 0 0),
+          linear-gradient(#79aa5b 0 0),
+          linear-gradient(#347b42 0 0),
+          linear-gradient(#d94d3b 0 0),
+          linear-gradient(#d94d3b 0 0),
+          linear-gradient(#b87942 0 0);
+        background-size: 7px 5px, 7px 5px, 6px 3px, 4px 4px, 4px 4px, 12px 3px;
+        background-position: 1px 2px, 9px 0, 5px 5px, 3px 4px, 11px 5px, 3px 11px;
+      }
+
+      .customer-food-icon[data-dish="soup"] {
+        background-image:
+          linear-gradient(#fff3d3 0 0),
+          linear-gradient(#d99b42 0 0),
+          linear-gradient(#f4d45c 0 0),
+          linear-gradient(#d94d3b 0 0),
+          linear-gradient(#4f9b59 0 0),
+          linear-gradient(#477c96 0 0);
+        background-size: 2px 7px, 2px 3px, 12px 4px, 3px 2px, 3px 2px, 14px 5px;
+        background-position: 13px 0, 12px 0, 2px 4px, 5px 5px, 10px 6px, 2px 9px;
+      }
+
+      .customer-thought::after {
+        position: absolute;
+        bottom: -7px;
+        left: 7px;
+        width: 7px;
+        height: 7px;
+        border-right: 3px solid #38251d;
+        border-bottom: 3px solid #38251d;
+        background: #fffdf5;
+        content: "";
+      }
+
+      .bar-customer.sitting,
+      .bar-customer.seated {
+        opacity: 1;
+      }
+
+      .bar-customer.sitting {
+        animation: customer-sit 350ms ease-out forwards;
+      }
+
+      .bar-customer.seated {
+        transform: translateY(4px) scaleY(0.82);
+      }
+
+      .bar-customer.sitting .customer-chair,
+      .bar-customer.seated .customer-chair {
+        display: block;
+      }
+
+      .bar-customer.seated::before {
+        top: 4px;
+      }
+
+      .bar-customer.seated::after {
+        height: 15px;
+      }
+
+      .bar-customer.thinking .customer-thought,
+      .bar-customer.ordered .customer-thought {
+        transform: translateY(0);
+        animation: thought-bob 1.2s steps(2, end) infinite;
+        opacity: 1;
+      }
+
+      @keyframes customer-sit {
+        from {
+          transform: translateY(0) scaleY(1);
+        }
+
+        to {
+          transform: translateY(4px) scaleY(0.82);
+        }
+      }
+
+      @keyframes thought-bob {
+        0%, 100% {
+          transform: translateY(0);
+        }
+
+        50% {
+          transform: translateY(-2px);
+        }
+      }
+
+      .bar-customer.arriving {
+        animation: customer-arrive 2100ms ease-in-out var(--arrival-delay) both;
+      }
+
+      @keyframes customer-arrive {
+        from {
+          opacity: 0;
+          transform: translate(var(--bus-entry-x), var(--bus-entry-y));
+        }
+
+        18% {
+          opacity: 1;
+        }
+
+        32% {
+          transform: translate(var(--outside-door-x), var(--outside-door-y));
+        }
+
+        50%, 55% {
+          transform: translate(var(--inside-door-x), var(--inside-door-y));
+        }
+
+        to {
+          opacity: 1;
+          transform: translate(0, 0);
+        }
+      }
+
+      .customer-one {
+        left: calc(33% + 26px);
+        --arrival-delay: 0ms;
+      }
+
+      .customer-two {
+        left: calc(50% - 12px);
+        --arrival-delay: 250ms;
+      }
+
+      .customer-three {
+        right: calc(33% + 26px);
+        --arrival-delay: 500ms;
+      }
+
+      .arrival-bus {
+        position: absolute;
+        z-index: 2;
+        bottom: 4px;
+        left: calc(100% + 150px);
+        width: 150px;
+        height: 52px;
+        border: 4px solid #38251d;
+        background: #477c96;
+        box-shadow: 4px 4px 0 rgb(56 37 29 / 55%);
+      }
+
+      .arrival-bus.arriving {
+        animation: bus-arrive 1200ms ease-out forwards;
+      }
+
+      .arrival-bus.parked {
+        left: max(110px, 18%);
+      }
+
+      .arrival-bus.departing {
+        animation: bus-depart 1000ms ease-in forwards;
+      }
+
+      @keyframes bus-arrive {
+        from {
+          left: calc(100% + 150px);
+        }
+
+        to {
+          left: max(110px, 18%);
+        }
+      }
+
+      @keyframes bus-depart {
+        from {
+          left: max(110px, 18%);
+        }
+
+        to {
+          left: calc(100% + 150px);
+        }
+      }
+
+      .bus-route-label {
+        position: absolute;
+        top: 2px;
+        left: 54px;
+        padding: 2px 4px;
+        background: #fff3d3;
+        color: #38251d;
+        font-size: 0.52rem;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+      }
+
+      .bus-windows {
+        position: absolute;
+        top: 5px;
+        right: 7px;
+        left: 36px;
+        height: 17px;
+        border: 2px solid #38251d;
+        background: repeating-linear-gradient(90deg, #a9d0d5 0 24px, #477c96 24px 28px);
+      }
+
+      .arrival-bus-door {
+        position: absolute;
+        bottom: 4px;
+        left: 25px;
+        width: 23px;
+        height: 27px;
+        border: 3px solid #38251d;
+        background: #8bb9c0;
+        transition: transform 180ms ease-out;
+      }
+
+      .arrival-bus.doors-open .arrival-bus-door {
+        transform: translateX(-10px);
+        background: #f4d45c;
+      }
+
+      .bus-wheel {
+        position: absolute;
+        bottom: -7px;
+        width: 18px;
+        height: 12px;
+        border: 3px solid #38251d;
+        background: #34302b;
+      }
+
+      .bus-wheel-front {
+        left: 16px;
+      }
+
+      .bus-wheel-back {
+        right: 14px;
+      }
+
+      .restaurant-entrance {
+        position: absolute;
+        top: calc(84% + 14px);
+        bottom: 0;
+        left: 4%;
+        display: grid;
+        width: 84px;
+        min-height: 28px;
+        place-items: center;
+        border: 3px solid #38251d;
+        border-top: 0;
+        background: repeating-linear-gradient(90deg, #c99856 0 16px, #d7ad6e 16px 32px);
+        color: #38251d;
+        font-size: 0.54rem;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        text-align: center;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .service-door {
+          transition: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .bar-customer.arriving {
+          animation-duration: 1ms;
+          animation-delay: 0ms;
+        }
+
+        .arrival-bus.arriving,
+        .arrival-bus.departing {
+          animation-duration: 1ms;
+        }
+      }
+
+      .restaurant-player {
+        position: absolute;
+        z-index: 3;
+        display: grid;
+        width: 42px;
+        height: 56px;
+        place-items: end center;
+        filter: drop-shadow(3px 4px 0 rgb(56 37 29 / 65%));
+        pointer-events: none;
+      }
+
+      .restaurant-player.walking {
+        animation: chef-walk 180ms steps(2, end) infinite;
+      }
+
+      .restaurant-player.dashing {
+        filter: drop-shadow(3px 4px 0 rgb(56 37 29 / 65%)) drop-shadow(0 0 5px #f4d45c);
+      }
+
+      .restaurant-player.tired {
+        filter: grayscale(0.45) drop-shadow(3px 4px 0 rgb(56 37 29 / 65%));
+      }
+
+      .restaurant-player.tired::after {
+        position: absolute;
+        top: -4px;
+        right: 2px;
+        width: 8px;
+        height: 11px;
+        transform: rotate(-45deg);
+        border: 2px solid #38251d;
+        border-radius: 50% 50% 50% 0;
+        background: #8bd1e8;
+        content: "";
+      }
+
+      @keyframes chef-walk {
+        0%, 100% {
+          transform: translateY(0);
+        }
+
+        50% {
+          transform: translateY(-2px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .restaurant-player.walking {
+          animation: none;
+        }
+      }
+
+      .restaurant-player .player-portrait {
+        width: 42px;
+        height: 56px;
+        margin: 0;
+        transform: none;
+        filter: none;
+      }
+
+      .held-ingredients {
+        position: absolute;
+        z-index: 2;
+        top: 31px;
+        left: 50%;
+        display: flex;
+        transform: translateX(-50%);
+        align-items: center;
+        gap: 1px;
+        padding: 2px;
+        border: 2px solid #38251d;
+        background: #fff3d3;
+        box-shadow: 1px 2px 0 rgb(56 37 29 / 55%);
+      }
+
+      .held-ingredients:empty {
+        display: none;
+      }
+
+      .held-ingredient {
+        width: 8px;
+        height: 8px;
+        border: 2px solid #38251d;
+        background: var(--ingredient-color, #d99b42);
+        image-rendering: pixelated;
+      }
+
+      .restaurant-player.carrying-meal::before {
+        position: absolute;
+        z-index: 1;
+        top: -5px;
+        left: 12px;
+        width: 18px;
+        height: 7px;
+        border: 2px solid #38251d;
+        background: #fff3d3;
+        box-shadow: inset 0 -2px #c9ab73;
+        content: "";
+      }
+
+      .movement-hint {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        max-width: calc(100% - 20px);
+        padding: 8px 10px;
+        border: 3px solid #38251d;
+        background: rgb(255 243 211 / 94%);
+        box-shadow: 3px 3px 0 rgb(56 37 29 / 45%);
+        font-size: 0.72rem;
+        font-weight: 900;
+      }
+
+      .game-controls {
+        position: absolute;
+        z-index: 5;
+        bottom: 10px;
+        left: 10px;
+        display: grid;
+        gap: 6px;
+        padding: 8px;
+        border: 3px solid #38251d;
+        background: rgb(255 243 211 / 97%);
+        box-shadow: 3px 3px 0 rgb(56 37 29 / 45%);
+      }
+
+      .game-controls[hidden] {
+        display: none;
+      }
+
+      .game-directions {
+        display: grid;
+        grid-template-columns: repeat(3, 44px);
+        grid-template-rows: repeat(2, 44px);
+        gap: 4px;
+      }
+
+      .game-directions button,
+      .game-actions button {
+        min-width: 44px;
+        min-height: 44px;
+        border: 2px solid #38251d;
+        background: #fff8e9;
+        color: #38251d;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.72rem;
+        font-weight: 900;
+      }
+
+      .game-directions button:hover,
+      .game-actions button:hover {
+        background: #e7f2d5;
+      }
+
+      .game-directions [data-direction="up"] {
+        grid-row: 1;
+        grid-column: 2;
+      }
+
+      .game-directions [data-direction="left"] {
+        grid-row: 2;
+        grid-column: 1;
+      }
+
+      .game-directions [data-direction="down"] {
+        grid-row: 2;
+        grid-column: 2;
+      }
+
+      .game-directions [data-direction="right"] {
+        grid-row: 2;
+        grid-column: 3;
+      }
+
+      .game-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+      }
+
+      .game-actions button {
+        padding: 4px;
+      }
+
+      @media (max-width: 680px) {
+        .restaurant-hud {
+          height: 270px;
+          padding: 8px;
+        }
+
+        #round-play {
+          grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+          gap: 8px;
+        }
+
+        .restaurant-game .dish-options,
+        .restaurant-game .round-feedback {
+          grid-column: 1 / -1;
+        }
+
+        .restaurant-game .dish-choice {
+          padding-right: 3px;
+          padding-left: 3px;
+        }
+
+        .restaurant-floor {
+          inset-block-start: 270px;
+        }
+
+        .movement-hint {
+          bottom: 160px;
+          right: 10px;
+          max-width: calc(100% - 20px);
+        }
+
+        .kitchen-counter {
+          left: 20%;
+          width: 60%;
+        }
+
+        .kitchen-island {
+          left: 4%;
+          width: 14%;
+          height: 100px;
+          font-size: 0.54rem;
+        }
+
+        .kitchen-island-label {
+          top: 3px;
+          font-size: 0.38rem;
+        }
+
+        .plate-station {
+          bottom: 4px;
+          width: calc(100% - 8px);
+          height: 36px;
+          gap: 1px;
+          border-width: 2px;
+          font-size: 0.36rem;
+        }
+
+        .plate-dish {
+          width: 17px;
+          height: 11px;
+          border-width: 2px;
+        }
+
+        .salad-prep-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .salad-prep-workspace {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+        }
+
+        .salad-board {
+          min-height: 270px;
+        }
+
+        .salad-current-ingredient {
+          top: 26%;
+          left: 15%;
+          width: 58px;
+          height: 52px;
+        }
+
+        .salad-plate {
+          right: 5%;
+          bottom: 6%;
+          width: 126px;
+          height: 126px;
+          padding: 14px;
+        }
+
+        .salad-chopped-piece {
+          width: 10px;
+          height: 10px;
+        }
+
+        .stove-station {
+          left: 78%;
+          width: 14%;
+          font-size: 0.62rem;
+        }
+
+        .service-bar {
+          left: 22%;
+          width: 56%;
+          height: 42px;
+        }
+
+        .bar-station {
+          width: 60px;
+        }
+
+        .station-one {
+          left: 22%;
+        }
+
+        .station-two {
+          left: calc(50% - 30px);
+        }
+
+        .station-three {
+          right: 22%;
+        }
+
+        .customer-one {
+          left: calc(22% + 22px);
+        }
+
+        .customer-three {
+          right: calc(22% + 22px);
+        }
+      }
+
+      @media (max-width: 380px) {
+        .restaurant-header .back-button {
+          font-size: 0.72rem;
+        }
+
+        .restaurant-game .round-scoreboard {
+          gap: 4px;
+        }
+
+        .restaurant-game .round-metric {
+          padding: 5px;
+          font-size: 0.62rem;
+        }
+      }
+
+      .workers {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        text-align: left;
+      }
+
+      .worker-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: center;
+        padding: 14px;
+        border: 4px solid #38251d;
+        background: #fff8e9;
+        box-shadow: 4px 4px 0 rgb(56 37 29 / 55%);
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+        text-align: center;
+        transition: transform 100ms steps(2, end), box-shadow 100ms steps(2, end), background 100ms steps(2, end);
+      }
+
+      .worker-card:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0 #38251d;
+      }
+
+      .worker-card:focus-visible,
+      .back-button:focus-visible {
+        outline: 4px dashed #d94d3b;
+        outline-offset: 4px;
+      }
+
+      .worker-card[aria-pressed="true"] {
+        border-color: #347b42;
+        background: #e7f2d5;
+        box-shadow: 4px 4px 0 #347b42;
+      }
+
+      .worker-card:nth-child(2) .worker-portrait {
+        transform: perspective(420px) rotateY(7deg) rotateX(3deg);
+      }
+
+      .worker-card:hover .worker-portrait,
+      .worker-card:focus-visible .worker-portrait,
+      .worker-card[aria-pressed="true"] .worker-portrait {
+        transform: perspective(420px) rotateY(0) rotateX(0) translateZ(10px);
+        filter: drop-shadow(4px 6px 0 #38251d) drop-shadow(8px 10px 0 rgb(56 37 29 / 24%));
+      }
+
+      .worker-portrait {
+        display: block;
+        width: 82px;
+        height: 108px;
+        margin-bottom: 6px;
+        transform: perspective(420px) rotateY(-7deg) rotateX(3deg);
+        transform-origin: center bottom;
+        filter: drop-shadow(4px 5px 0 #38251d) drop-shadow(7px 8px 0 rgb(56 37 29 / 24%));
+        image-rendering: pixelated;
+        shape-rendering: crispEdges;
+        transition: transform 180ms ease, filter 180ms ease;
+      }
+
+      .worker-name {
+        display: block;
+        font-size: 1.15rem;
+        font-weight: 900;
+      }
+
+      .worker-role {
+        display: block;
+        margin-top: 2px;
+        color: #684536;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .worker-stats {
+        display: grid;
+        width: 100%;
+        gap: 8px;
+        margin: 16px 0 0;
+      }
+
+      .worker-stat {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 8px;
+        align-items: center;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+
+      .stat-meter {
+        grid-column: 1 / -1;
+        height: 8px;
+        border: 2px solid #38251d;
+        background: #e6d3ac;
+      }
+
+      .stat-meter-fill {
+        display: block;
+        height: 100%;
+        background: #4f9b59;
+      }
+
+      .stat-speed {
+        width: 80%;
+      }
+
+      .stat-stamina {
+        width: 80%;
+        background: #e99a3f;
+      }
+
+      .stat-prep {
+        width: 60%;
+        background: #5282ae;
+      }
+
+      .worker-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-top: 20px;
+      }
+
+      .next-button {
+        min-width: 130px;
+        padding: 10px 18px;
+        font-size: 0.9rem;
+      }
+
+      .back-button {
+        padding: 10px 4px;
+        border: 0;
+        background: transparent;
+        color: #38251d;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 900;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .selection-status {
+        min-height: 1.2em;
+        margin: 14px 0 0;
+        color: #347b42;
+        font-size: 0.85rem;
+        font-weight: 900;
+      }
+
+      @media (max-width: 560px) {
+        .workers {
+          grid-template-columns: 1fr;
+        }
+
+        .worker-card {
+          display: grid;
+          grid-template-columns: 72px 1fr;
+          column-gap: 12px;
+          align-items: center;
+          text-align: left;
+        }
+
+        .worker-portrait {
+          grid-row: span 2;
+          width: 64px;
+          height: 84px;
+          margin: 0;
+        }
+
+        .worker-name,
+        .worker-role {
+          justify-self: start;
+        }
+
+        .worker-stats {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="kitchen-scene" aria-hidden="true">
+      <div class="work-area work-area-prep">
+        <div class="cutting-board">
+          <span class="food-pixel food-pixel-one"></span>
+          <span class="food-pixel food-pixel-two"></span>
+        </div>
+        <svg class="chef-sprite" viewBox="0 0 80 104">
+          <g transform="scale(2)">
+          <rect x="4" y="48" width="32" height="4" fill="#38251d" opacity=".55" />
+          <rect class="chef-leg-left" x="8" y="36" width="10" height="10" fill="#354a68" />
+          <rect class="chef-leg-right" x="22" y="36" width="10" height="10" fill="#354a68" />
+          <rect x="6" y="44" width="14" height="7" fill="#38251d" />
+          <rect x="20" y="44" width="14" height="7" fill="#38251d" />
+          <rect x="7" y="15" width="26" height="23" fill="#38251d" />
+          <rect x="9" y="17" width="22" height="19" fill="#fff3d3" />
+          <rect x="11" y="14" width="18" height="4" fill="#d94d3b" />
+          <rect x="13" y="21" width="14" height="14" fill="#a94c37" />
+          <rect x="18" y="20" width="4" height="3" fill="#f3a14c" />
+          <rect x="19" y="25" width="2" height="2" fill="#fff3d3" />
+          <rect x="19" y="30" width="2" height="2" fill="#fff3d3" />
+          <rect x="10" y="3" width="20" height="9" fill="#38251d" />
+          <rect x="12" y="4" width="16" height="7" fill="#fff3d3" />
+          <rect x="15" y="1" width="10" height="5" fill="#fff3d3" />
+          <rect x="17" y="0" width="6" height="3" fill="#fff3d3" />
+          <g class="chop-arm">
+            <rect x="2" y="13" width="8" height="9" fill="#38251d" />
+            <rect x="4" y="14" width="5" height="6" fill="#fff3d3" />
+            <rect x="4" y="10" width="5" height="5" fill="#e9ac78" />
+            <rect x="5" y="5" width="3" height="7" fill="#805132" />
+            <rect x="4" y="2" width="5" height="4" fill="#d5dde5" />
+          </g>
+          <g class="serve-arm">
+            <rect x="30" y="13" width="8" height="9" fill="#38251d" />
+            <rect x="31" y="14" width="5" height="6" fill="#fff3d3" />
+            <rect x="31" y="10" width="5" height="5" fill="#e9ac78" />
+            <rect x="32" y="5" width="3" height="7" fill="#805132" />
+            <rect x="31" y="2" width="5" height="4" fill="#d5dde5" />
+          </g>
+          </g>
+          <rect x="52" y="46" width="2" height="22" fill="#813d31" />
+          <rect x="30" y="44" width="2" height="2" fill="#f3a14c" />
+        </svg>
+      </div>
+      <div class="work-area work-area-serve">
+        <div class="cutting-board">
+          <span class="food-pixel food-pixel-one"></span>
+          <span class="food-pixel food-pixel-two"></span>
+          <span class="ready-plate"></span>
+        </div>
+        <svg class="chef-sprite" viewBox="0 0 80 104">
+          <g transform="scale(2)">
+          <rect x="4" y="48" width="32" height="4" fill="#38251d" opacity=".55" />
+          <rect class="chef-leg-left" x="8" y="36" width="10" height="10" fill="#354a68" />
+          <rect class="chef-leg-right" x="22" y="36" width="10" height="10" fill="#354a68" />
+          <rect x="6" y="44" width="14" height="7" fill="#38251d" />
+          <rect x="20" y="44" width="14" height="7" fill="#38251d" />
+          <rect x="7" y="15" width="26" height="23" fill="#38251d" />
+          <rect x="9" y="17" width="22" height="19" fill="#fff3d3" />
+          <rect x="11" y="14" width="18" height="4" fill="#4f9b59" />
+          <rect x="13" y="21" width="14" height="14" fill="#354a68" />
+          <rect x="18" y="20" width="4" height="3" fill="#f3a14c" />
+          <rect x="19" y="25" width="2" height="2" fill="#fff3d3" />
+          <rect x="19" y="30" width="2" height="2" fill="#fff3d3" />
+          <rect x="10" y="3" width="20" height="9" fill="#38251d" />
+          <rect x="12" y="4" width="16" height="7" fill="#fff3d3" />
+          <rect x="15" y="1" width="10" height="5" fill="#fff3d3" />
+          <rect x="17" y="0" width="6" height="3" fill="#fff3d3" />
+          <g class="chop-arm">
+            <rect x="2" y="13" width="8" height="9" fill="#38251d" />
+            <rect x="4" y="14" width="5" height="6" fill="#fff3d3" />
+            <rect x="4" y="10" width="5" height="5" fill="#e9ac78" />
+            <rect x="5" y="5" width="3" height="7" fill="#805132" />
+            <rect x="4" y="2" width="5" height="4" fill="#d5dde5" />
+          </g>
+          <g class="serve-arm">
+            <rect x="30" y="13" width="8" height="9" fill="#38251d" />
+            <rect x="31" y="14" width="5" height="6" fill="#fff3d3" />
+            <rect x="31" y="10" width="5" height="5" fill="#e9ac78" />
+            <rect x="32" y="5" width="3" height="7" fill="#805132" />
+            <rect x="31" y="2" width="5" height="4" fill="#d5dde5" />
+          </g>
+          </g>
+          <rect x="52" y="46" width="2" height="22" fill="#263951" />
+          <rect x="30" y="44" width="2" height="2" fill="#f3a14c" />
+        </svg>
+      </div>
+    </div>
+    <main class="menu" aria-labelledby="game-title">
+      <div class="sign">Welcome to the diner</div>
+      <h1 id="game-title">Dinner <span>rush!</span></h1>
+      <p class="tagline">The orders are piling up. Ready, chef?</p>
+      <button class="play-button" id="play-button" type="button">Play</button>
+    </main>
+    <main class="worker-select" id="worker-select" aria-labelledby="worker-title" hidden>
+      <div class="sign">Choose your worker</div>
+      <h2 id="worker-title">Pick your chef</h2>
+      <p class="worker-intro">Both chefs start with balanced stats. Choose the look you like!</p>
+      <div class="workers">
+        <button class="worker-card" type="button" aria-pressed="false" data-worker="Finn">
+          <svg class="worker-portrait" viewBox="0 0 96 128" role="img" aria-label="Pixel-art boy chef with brown hair">
+            <rect x="30" y="8" width="36" height="18" fill="#38251d" />
+            <rect x="34" y="4" width="28" height="14" fill="#fff3d3" />
+            <rect x="40" y="0" width="16" height="8" fill="#fff3d3" />
+            <rect x="38" y="6" width="20" height="4" fill="#f6dfad" />
+            <rect x="28" y="20" width="40" height="8" fill="#fff3d3" />
+            <rect class="skin-base" x="36" y="26" width="24" height="2" fill="#e9ac78" />
+            <rect class="skin-base" x="32" y="28" width="32" height="24" fill="#e9ac78" />
+            <rect class="skin-base" x="34" y="52" width="28" height="4" fill="#e9ac78" />
+            <rect class="hair-color" x="32" y="24" width="32" height="8" fill="#805132" />
+            <rect class="hair-color" x="44" y="32" width="12" height="4" fill="#805132" />
+            <rect x="38" y="39" width="2" height="2" fill="#805132" />
+            <rect x="40" y="41" width="4" height="2" fill="#805132" />
+            <rect x="44" y="39" width="2" height="2" fill="#805132" />
+            <rect x="52" y="39" width="2" height="2" fill="#805132" />
+            <rect x="54" y="41" width="4" height="2" fill="#805132" />
+            <rect x="58" y="39" width="2" height="2" fill="#805132" />
+            <rect class="skin-shadow" x="48" y="44" width="2" height="3" fill="#d18d60" />
+            <rect x="42" y="50" width="2" height="2" fill="#8d4034" />
+            <rect x="44" y="52" width="8" height="2" fill="#8d4034" />
+            <rect x="52" y="50" width="2" height="2" fill="#8d4034" />
+            <rect x="36" y="47" width="3" height="2" fill="#edb0a1" />
+            <rect x="57" y="47" width="3" height="2" fill="#edb0a1" />
+            <rect class="skin-shadow" x="42" y="56" width="12" height="8" fill="#d18d60" />
+            <rect x="26" y="62" width="44" height="42" fill="#38251d" />
+            <rect x="30" y="66" width="36" height="32" fill="#fff3d3" />
+            <rect class="shirt-color" x="26" y="66" width="8" height="22" fill="#4f9b59" />
+            <rect class="shirt-color" x="62" y="66" width="8" height="22" fill="#4f9b59" />
+            <rect class="skin-base" x="24" y="86" width="10" height="10" fill="#e9ac78" />
+            <rect class="skin-base" x="62" y="86" width="10" height="10" fill="#e9ac78" />
+            <rect class="apron-color" x="36" y="70" width="24" height="28" fill="#d94d3b" />
+            <rect class="apron-color" x="40" y="66" width="4" height="8" fill="#d94d3b" />
+            <rect class="apron-color" x="52" y="66" width="4" height="8" fill="#d94d3b" />
+            <rect x="46" y="74" width="4" height="4" fill="#f3a14c" />
+            <rect x="46" y="84" width="4" height="4" fill="#f3a14c" />
+            <rect class="pants-color" x="34" y="102" width="12" height="18" fill="#354a68" />
+            <rect class="pants-color" x="50" y="102" width="12" height="18" fill="#354a68" />
+            <rect x="30" y="118" width="16" height="8" fill="#38251d" />
+            <rect x="50" y="118" width="16" height="8" fill="#38251d" />
+          </svg>
+          <span>
+            <span class="worker-name">Finn</span>
+            <span class="worker-role">Boy worker</span>
+          </span>
+          <span class="worker-stats" aria-label="Finn's stats">
+            <span class="worker-stat"><span>Speed</span><span>4 / 5</span><span class="stat-meter" aria-hidden="true"><span class="stat-meter-fill stat-speed"></span></span></span>
+            <span class="worker-stat"><span>Stamina</span><span>4 / 5</span><span class="stat-meter" aria-hidden="true"><span class="stat-meter-fill stat-stamina"></span></span></span>
+            <span class="worker-stat"><span>Prep skill</span><span>3 / 5</span><span class="stat-meter" aria-hidden="true"><span class="stat-meter-fill stat-prep"></span></span></span>
+          </span>
+        </button>
+        <button class="worker-card" type="button" aria-pressed="false" data-worker="Maya">
+          <svg class="worker-portrait" viewBox="0 0 96 128" role="img" aria-label="Pixel-art girl chef with dark hair">
+            <rect x="30" y="8" width="36" height="18" fill="#38251d" />
+            <rect x="34" y="4" width="28" height="14" fill="#fff3d3" />
+            <rect x="40" y="0" width="16" height="8" fill="#fff3d3" />
+            <rect x="38" y="6" width="20" height="4" fill="#f6dfad" />
+            <rect x="28" y="20" width="40" height="8" fill="#fff3d3" />
+            <rect class="skin-base" x="36" y="30" width="24" height="2" fill="#e9ac78" />
+            <rect class="skin-base" x="32" y="32" width="32" height="22" fill="#e9ac78" />
+            <rect class="skin-base" x="34" y="54" width="28" height="4" fill="#e9ac78" />
+            <rect class="hair-color" x="32" y="26" width="32" height="8" fill="#38251d" />
+            <rect class="hair-color" x="44" y="32" width="12" height="4" fill="#38251d" />
+            <rect x="38" y="39" width="2" height="2" fill="#38251d" />
+            <rect x="40" y="41" width="4" height="2" fill="#38251d" />
+            <rect x="44" y="39" width="2" height="2" fill="#38251d" />
+            <rect x="52" y="39" width="2" height="2" fill="#38251d" />
+            <rect x="54" y="41" width="4" height="2" fill="#38251d" />
+            <rect x="58" y="39" width="2" height="2" fill="#38251d" />
+            <rect class="skin-shadow" x="48" y="44" width="2" height="3" fill="#d18d60" />
+            <rect x="42" y="50" width="2" height="2" fill="#8d4034" />
+            <rect x="44" y="52" width="8" height="2" fill="#8d4034" />
+            <rect x="52" y="50" width="2" height="2" fill="#8d4034" />
+            <rect x="36" y="47" width="3" height="2" fill="#edb0a1" />
+            <rect x="57" y="47" width="3" height="2" fill="#edb0a1" />
+            <rect class="skin-shadow" x="42" y="56" width="12" height="8" fill="#d18d60" />
+            <rect x="26" y="62" width="44" height="42" fill="#38251d" />
+            <rect x="30" y="66" width="36" height="32" fill="#fff3d3" />
+            <rect class="shirt-color" x="26" y="66" width="8" height="22" fill="#d94d3b" />
+            <rect class="shirt-color" x="62" y="66" width="8" height="22" fill="#d94d3b" />
+            <rect class="skin-base" x="24" y="86" width="10" height="10" fill="#e9ac78" />
+            <rect class="skin-base" x="62" y="86" width="10" height="10" fill="#e9ac78" />
+            <rect class="apron-color" x="36" y="70" width="24" height="28" fill="#4f9b59" />
+            <rect class="apron-color" x="40" y="66" width="4" height="8" fill="#4f9b59" />
+            <rect class="apron-color" x="52" y="66" width="4" height="8" fill="#4f9b59" />
+            <rect x="46" y="74" width="4" height="4" fill="#f3a14c" />
+            <rect x="46" y="84" width="4" height="4" fill="#f3a14c" />
+            <rect class="pants-color" x="34" y="102" width="12" height="18" fill="#354a68" />
+            <rect class="pants-color" x="50" y="102" width="12" height="18" fill="#354a68" />
+            <rect x="30" y="118" width="16" height="8" fill="#38251d" />
+            <rect x="50" y="118" width="16" height="8" fill="#38251d" />
+          </svg>
+          <span>
+            <span class="worker-name">Maya</span>
+            <span class="worker-role">Girl worker</span>
+          </span>
+          <span class="worker-stats" aria-label="Maya's stats">
+            <span class="worker-stat"><span>Speed</span><span>4 / 5</span><span class="stat-meter" aria-hidden="true"><span class="stat-meter-fill stat-speed"></span></span></span>
+            <span class="worker-stat"><span>Stamina</span><span>4 / 5</span><span class="stat-meter" aria-hidden="true"><span class="stat-meter-fill stat-stamina"></span></span></span>
+            <span class="worker-stat"><span>Prep skill</span><span>3 / 5</span><span class="stat-meter" aria-hidden="true"><span class="stat-meter-fill stat-prep"></span></span></span>
+          </span>
+        </button>
+      </div>
+      <p class="selection-status" id="selection-status" aria-live="polite"></p>
+      <div class="worker-actions">
+        <button class="back-button" id="back-button" type="button">Back</button>
+        <button class="play-button next-button" id="next-button" type="button" hidden>Next</button>
+      </div>
+    </main>
+    <main class="worker-select" id="tutorial-screen" aria-labelledby="tutorial-title" hidden>
+      <div class="sign">Quick tutorial</div>
+      <h2 id="tutorial-title">How to run the diner</h2>
+      <p class="worker-intro">Keep your customers happy by moving orders through the kitchen.</p>
+      <ol class="tutorial-tips">
+        <li class="tutorial-tip">
+          <span class="tutorial-step">1</span>
+          <strong>Check the order</strong>
+          <p>Read each customer's order and note the highlighted spot at the service bar.</p>
+        </li>
+        <li class="tutorial-tip">
+          <span class="tutorial-step">2</span>
+          <strong>Gather ingredients</strong>
+          <p>Walk up to each marked ingredient spot and use Interact, or hold E until it is gathered.</p>
+        </li>
+        <li class="tutorial-tip">
+          <span class="tutorial-step">3</span>
+          <strong>Prepare and serve</strong>
+          <p>Use the arrow keys or on-screen direction buttons to move. Interact or press E near ingredients and stations; the Interact button gathers or starts salad prep without a hold. For salad, press Space in the green zone, or turn on Timing assist to chop at any time. Serve at the highlighted bar with Space or the Serve button.</p>
+        </li>
+      </ol>
+      <div class="worker-actions">
+        <button class="back-button" id="tutorial-back" type="button">Back</button>
+        <button class="play-button next-button" id="tutorial-next" type="button">Next</button>
+      </div>
+    </main>
+    <main class="restaurant-game" id="serving-screen" aria-labelledby="serving-title" hidden>
+      <div class="restaurant-hud">
+        <div class="restaurant-header">
+          <h2 class="restaurant-title" id="serving-title">Cook and serve!</h2>
+          <button class="back-button" id="serving-back" type="button">Exit round</button>
+        </div>
+        <p class="restaurant-worker-label" id="serving-worker-label"></p>
+        <section id="round-play" aria-label="Serving round">
+          <div class="round-scoreboard">
+            <div class="round-metric">Orders<strong id="orders-served">0 / 5</strong></div>
+            <div class="round-metric">Score<strong id="round-score">0</strong></div>
+          </div>
+          <div class="order-ticket" aria-live="polite">
+            <span class="order-ticket-label">Kitchen Order Ticket (KOT)</span>
+            <p id="current-order">Nothing, good job!</p>
+          </div>
+          <div class="dish-options" id="ingredient-options" role="list" aria-label="Recipe ingredient status">
+            <span class="dish-choice ingredient-choice" role="listitem" tabindex="-1"></span>
+            <span class="dish-choice ingredient-choice" role="listitem"></span>
+            <span class="dish-choice ingredient-choice" role="listitem"></span>
+          </div>
+          <div class="cook-progress" id="cook-progress" role="progressbar" aria-label="Cooking progress" aria-valuemin="0" aria-valuemax="100" hidden>
+            <span class="cook-progress-fill" id="cook-progress-fill"></span>
+          </div>
+          <p class="round-feedback" id="round-feedback" tabindex="-1" aria-live="polite">Use Interact or hold E at each prep spot to gather the recipe ingredients.</p>
+        </section>
+        <section class="round-complete" id="round-complete" aria-live="polite" hidden>
+          <h3>Shift complete!</h3>
+          <p id="round-result"></p>
+          <button class="round-restart" id="round-restart" type="button">Play again</button>
+        </section>
+      </div>
+      <div class="restaurant-floor" id="restaurant-floor" role="region" aria-label="Bird's-eye view of the enclosed kitchen and service bar">
+        <div class="service-room-wall room-wall-top restaurant-obstacle" aria-hidden="true"></div>
+        <div class="service-room-wall room-wall-left restaurant-obstacle" aria-hidden="true"></div>
+        <div class="service-room-wall room-wall-right restaurant-obstacle" aria-hidden="true"></div>
+        <div class="service-room-wall room-wall-bottom-left restaurant-obstacle" aria-hidden="true"></div>
+        <div class="service-room-wall room-wall-bottom-right restaurant-obstacle" aria-hidden="true"></div>
+        <div class="service-door restaurant-obstacle" id="service-door" aria-hidden="true"></div>
+        <div class="restaurant-entrance" aria-hidden="true">ENTRY / EXIT</div>
+        <div class="arrival-bus" id="arrival-bus" aria-hidden="true">
+          <span class="bus-route-label">DINER BUS</span>
+          <span class="bus-windows"></span>
+          <span class="arrival-bus-door"></span>
+          <span class="bus-wheel bus-wheel-front"></span>
+          <span class="bus-wheel bus-wheel-back"></span>
+        </div>
+        <div class="kitchen-counter restaurant-obstacle" role="group" aria-label="Prep counter ingredients">
+          <span class="prep-counter-title">PREP COUNTER</span>
+          <span class="prep-ingredient" data-prep-slot="0" role="img"><span class="prep-ingredient-icon"></span><span class="prep-ingredient-label"></span><span class="prep-gather-progress" aria-hidden="true"></span></span>
+          <span class="prep-ingredient" data-prep-slot="1" role="img"><span class="prep-ingredient-icon"></span><span class="prep-ingredient-label"></span><span class="prep-gather-progress" aria-hidden="true"></span></span>
+          <span class="prep-ingredient" data-prep-slot="2" role="img"><span class="prep-ingredient-icon"></span><span class="prep-ingredient-label"></span><span class="prep-gather-progress" aria-hidden="true"></span></span>
+        </div>
+        <div class="kitchen-island restaurant-obstacle" id="kitchen-island" role="group" aria-label="Kitchen island">
+          <span class="kitchen-island-label">KITCHEN ISLAND</span>
+          <div class="plate-station" id="plate-station" role="group" aria-label="Plate area. Use Interact or hold E to prepare a salad.">
+            <span class="plate-dish" aria-hidden="true"></span>
+            <span class="plate-station-label">PLATE</span>
+            <span class="plate-progress" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="stove-station restaurant-obstacle" id="stove-station">STOVE</div>
+        <div class="service-bar restaurant-obstacle" id="service-bar">SERVICE BAR</div>
+        <div class="bar-station station-one" data-station="0" aria-hidden="true">BAR 1</div>
+        <div class="bar-station station-two" data-station="1" aria-hidden="true">BAR 2</div>
+        <div class="bar-station station-three" data-station="2" aria-hidden="true">BAR 3</div>
+        <div class="bar-customer customer-one" aria-hidden="true"><span class="customer-chair"></span><span class="customer-thought"><span class="customer-thinking-dots"><span></span><span></span><span></span></span><span class="customer-food-icon"></span></span></div>
+        <div class="bar-customer customer-two" aria-hidden="true"><span class="customer-chair"></span><span class="customer-thought"><span class="customer-thinking-dots"><span></span><span></span><span></span></span><span class="customer-food-icon"></span></span></div>
+        <div class="bar-customer customer-three" aria-hidden="true"><span class="customer-chair"></span><span class="customer-thought"><span class="customer-thinking-dots"><span></span><span></span><span></span></span><span class="customer-food-icon"></span></span></div>
+        <div class="restaurant-player" id="restaurant-player" role="img" aria-label="Selected chef">
+          <span class="held-ingredients" id="held-ingredients" aria-hidden="true"></span>
+        </div>
+        <div class="game-controls" role="group" aria-label="On-screen game controls">
+          <div class="game-directions" role="group" aria-label="Move one step">
+            <button type="button" data-direction="up" aria-label="Move up one step">Up</button>
+            <button type="button" data-direction="left" aria-label="Move left one step">Left</button>
+            <button type="button" data-direction="down" aria-label="Move down one step">Down</button>
+            <button type="button" data-direction="right" aria-label="Move right one step">Right</button>
+          </div>
+          <div class="game-actions" role="group" aria-label="Kitchen actions">
+            <button id="interact-control" type="button" aria-label="Interact with the nearby kitchen station without holding">Interact</button>
+            <button id="serve-control" type="button" aria-label="Serve the prepared order">Serve</button>
+          </div>
+        </div>
+        <p class="movement-hint">WASD / arrows or on-screen buttons: move · Q: dash · E: interact · Space: serve</p>
+      </div>
+      <section class="salad-prep-screen" id="salad-prep-screen" role="dialog" aria-modal="true" aria-labelledby="salad-prep-title" hidden>
+        <div class="salad-prep-panel">
+          <header class="salad-prep-header">
+            <div>
+              <h2 id="salad-prep-title">Make the salad</h2>
+              <p id="salad-step-count"></p>
+            </div>
+            <p>Press Space when the marker is in the green zone to chop each ingredient.</p>
+          </header>
+          <div class="salad-prep-workspace">
+            <div class="salad-board" id="salad-board" tabindex="-1" aria-label="Salad chopping board">
+              <span class="salad-board-label">CHOPPING BOARD</span>
+              <div class="salad-current-ingredient" id="salad-current-ingredient" aria-live="polite"></div>
+              <span class="salad-knife" aria-hidden="true"></span>
+              <div class="salad-plate">
+                <span class="salad-plate-label">SALAD PLATE</span>
+                <div class="salad-plate-items" id="salad-plate-items" role="list" aria-label="Chopped salad ingredients"></div>
+              </div>
+            </div>
+            <aside class="salad-recipe-panel">
+              <h3>Order ingredients</h3>
+              <ol class="salad-recipe-list" id="salad-recipe-list" aria-label="Ingredients in order"></ol>
+              <p class="salad-timing-label" id="salad-timing-instruction">Press Space in the green zone!</p>
+              <div class="salad-timing-meter" id="salad-timing-meter" role="img" aria-label="Timing meter. Press Space when the marker is in the green zone.">
+                <span class="salad-timing-target" aria-hidden="true"></span>
+                <span class="salad-timing-marker" id="salad-timing-marker" aria-hidden="true"></span>
+              </div>
+              <button class="salad-assist-button" id="salad-assist-button" type="button" aria-pressed="false">Timing assist: Off</button>
+              <button class="salad-chop-button" id="salad-chop-button" type="button">Chop (Space)</button>
+              <p class="salad-prep-feedback" id="salad-prep-feedback" aria-live="polite"></p>
+              <button class="salad-ready-button" id="salad-ready-button" type="button" disabled>Ready</button>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      const welcomeScreen = document.querySelector(".menu");
+      const workerScreen = document.querySelector("#worker-select");
+      const tutorialScreen = document.querySelector("#tutorial-screen");
+      const servingScreen = document.querySelector("#serving-screen");
+      const playButton = document.querySelector("#play-button");
+      const backButton = document.querySelector("#back-button");
+      const nextButton = document.querySelector("#next-button");
+      const tutorialBackButton = document.querySelector("#tutorial-back");
+      const tutorialNextButton = document.querySelector("#tutorial-next");
+      const servingBackButton = document.querySelector("#serving-back");
+      const servingWorkerLabel = document.querySelector("#serving-worker-label");
+      const restaurantFloor = document.querySelector("#restaurant-floor");
+      const restaurantPlayer = document.querySelector("#restaurant-player");
+      const heldIngredientsDisplay = document.querySelector("#held-ingredients");
+      const kitchenIsland = document.querySelector(".kitchen-island");
+      const plateStation = document.querySelector("#plate-station");
+      const saladPrepScreen = document.querySelector("#salad-prep-screen");
+      const saladBoard = document.querySelector("#salad-board");
+      const saladCurrentIngredient = document.querySelector("#salad-current-ingredient");
+      const saladPlateItems = document.querySelector("#salad-plate-items");
+      const saladRecipeList = document.querySelector("#salad-recipe-list");
+      const saladStepCount = document.querySelector("#salad-step-count");
+      const saladTimingMarker = document.querySelector("#salad-timing-marker");
+      const saladTimingMeter = document.querySelector("#salad-timing-meter");
+      const saladTimingInstruction = document.querySelector("#salad-timing-instruction");
+      const saladAssistButton = document.querySelector("#salad-assist-button");
+      const saladChopButton = document.querySelector("#salad-chop-button");
+      const saladReadyButton = document.querySelector("#salad-ready-button");
+      const saladPrepFeedback = document.querySelector("#salad-prep-feedback");
+      const gameControls = document.querySelector(".game-controls");
+      const kitchenCounter = document.querySelector(".kitchen-counter");
+      const stoveStation = document.querySelector("#stove-station");
+      const serviceBar = document.querySelector("#service-bar");
+      const serviceDoor = document.querySelector("#service-door");
+      const arrivalBus = document.querySelector("#arrival-bus");
+      const arrivalBusDoor = arrivalBus.querySelector(".arrival-bus-door");
+      const barStations = document.querySelectorAll(".bar-station");
+      const barCustomers = document.querySelectorAll(".bar-customer");
+      const restaurantObstacles = document.querySelectorAll(".restaurant-obstacle");
+      const roundPlay = document.querySelector("#round-play");
+      const roundComplete = document.querySelector("#round-complete");
+      const ordersServed = document.querySelector("#orders-served");
+      const roundScore = document.querySelector("#round-score");
+      const currentOrder = document.querySelector("#current-order");
+      const roundFeedback = document.querySelector("#round-feedback");
+      const roundResult = document.querySelector("#round-result");
+      const roundRestartButton = document.querySelector("#round-restart");
+      const ingredientIndicators = document.querySelectorAll(".ingredient-choice");
+      const prepIngredientSpots = document.querySelectorAll(".prep-ingredient");
+      const cookProgress = document.querySelector("#cook-progress");
+      const workerCards = document.querySelectorAll(".worker-card");
+      const selectionStatus = document.querySelector("#selection-status");
+      const interactControl = document.querySelector("#interact-control");
+      const serveControl = document.querySelector("#serve-control");
+      const directionControls = document.querySelectorAll(".game-directions button");
+      let tutorialShown = false;
+      let selectedWorkerName = "";
+      let roundOrders = [];
+      let orderIndex = 0;
+      let score = 0;
+      const collectedIngredients = new Set();
+      let isCooking = false;
+      let mealCooked = false;
+      let cookingTimer = null;
+      const holdInteractionDuration = 900;
+      let isHoldingE = false;
+      let gatheringTimer = null;
+      let gatheringSpot = null;
+      let isEnteringSaladPrep = false;
+      let saladEntryTimer = null;
+      let saladPrepIndex = 0;
+      let isChoppingSalad = false;
+      let saladChopTimer = null;
+      let saladTimingFrame = null;
+      let saladTimingStart = 0;
+      let saladPrepOrder = null;
+      const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let saladTimingAssist = reducedMotionPreference.matches;
+      const saladChopDuration = 220;
+      const saladTimingSweepDuration = 1200;
+      let playerX = 0;
+      let playerY = 0;
+      let serviceDoorOpen = false;
+      let doorOpeningSide = 0;
+      let doorHasBeenCrossed = false;
+      let doorCloseTimer = null;
+      let busDepartureTimer = null;
+      const customerThinkingTimers = new Map();
+      const customerThinkingDuration = 2500;
+      const movementKeys = new Set();
+      const movementSpeed = 190;
+      const dashSpeedMultiplier = 2.8;
+      const tiredSpeedMultiplier = 0.45;
+      const carrySpeedPenaltyPerItem = 0.15;
+      const minimumCarrySpeedMultiplier = 0.55;
+      const dashDuration = 240;
+      const dashFatigueDuration = 1000;
+      let isDashing = false;
+      let isTired = false;
+      let dashTimer = null;
+      let fatigueTimer = null;
+      let movementFrame = null;
+      let previousMovementFrame = null;
+      const movementDirections = new Map([
+        ["arrowup", [0, -1]],
+        ["w", [0, -1]],
+        ["arrowdown", [0, 1]],
+        ["s", [0, 1]],
+        ["arrowleft", [-1, 0]],
+        ["a", [-1, 0]],
+        ["arrowright", [1, 0]],
+        ["d", [1, 0]],
+      ]);
+      const stepDirections = new Map([
+        ["up", [0, -1]],
+        ["down", [0, 1]],
+        ["left", [-1, 0]],
+        ["right", [1, 0]],
+      ]);
+      const dishes = [
+        { id: "burger", name: "burger", needsCooking: true, ingredients: ["bun", "patty", "lettuce"] },
+        { id: "salad", name: "salad", needsCooking: false, ingredients: ["lettuce", "tomato", "cucumber"] },
+        { id: "soup", name: "soup", needsCooking: true, ingredients: ["broth", "carrot", "potato"] },
+      ];
+      const workerRosters = [
+        {
+          card: workerCards[0],
+          currentIndex: 0,
+          presets: [
+            { name: "Finn", hair: "#805132", skin: "#e9ac78", skinShadow: "#d18d60", shirt: "#4f9b59", apron: "#d94d3b", pants: "#354a68" },
+            { name: "Finn", hair: "#263238", skin: "#e9ac78", skinShadow: "#d18d60", shirt: "#447c96", apron: "#e69b39", pants: "#495a4a" },
+            { name: "Finn", hair: "#a85d36", skin: "#e9ac78", skinShadow: "#d18d60", shirt: "#6c5592", apron: "#418858", pants: "#384860" },
+            { name: "Finn", hair: "#302621", skin: "#e9ac78", skinShadow: "#d18d60", shirt: "#c25358", apron: "#d2a13f", pants: "#344d54" },
+          ],
+        },
+        {
+          card: workerCards[1],
+          currentIndex: 0,
+          presets: [
+            { name: "Maya", hair: "#38251d", skin: "#e9ac78", skinShadow: "#d18d60", shirt: "#d94d3b", apron: "#4f9b59", pants: "#354a68" },
+            { name: "Maya", hair: "#a85d36", skin: "#e9ac78", skinShadow: "#d18d60", shirt: "#47795a", apron: "#d94d3b", pants: "#3d4c61" },
+            { name: "Maya", hair: "#252b3b", skin: "#e9ac78", skinShadow: "#d18d60", shirt: "#7863a5", apron: "#da7e3d", pants: "#344d54" },
+            { name: "Maya", hair: "#3a2024", skin: "#e9ac78", skinShadow: "#d18d60", shirt: "#397b91", apron: "#d49b3f", pants: "#464454" },
+          ],
+        },
+      ];
+
+      function chooseDifferentPreset(roster) {
+        const options = roster.presets
+          .map((_, index) => index)
+          .filter((index) => index !== roster.currentIndex);
+        const index = options[Math.floor(Math.random() * options.length)];
+        roster.currentIndex = index;
+        const preset = roster.presets[index];
+        const { card } = roster;
+        const portrait = card.querySelector(".worker-portrait");
+        const role = card.querySelector(".worker-role").textContent.split(" ")[0].toLowerCase();
+
+        card.dataset.worker = preset.name;
+        card.querySelector(".worker-name").textContent = preset.name;
+        card.querySelector(".worker-stats").setAttribute("aria-label", `${preset.name}'s stats`);
+        portrait.setAttribute("aria-label", `Pixel-art ${role} chef named ${preset.name}`);
+
+        [
+          ["hair-color", preset.hair],
+          ["skin-base", preset.skin],
+          ["skin-shadow", preset.skinShadow],
+          ["shirt-color", preset.shirt],
+          ["apron-color", preset.apron],
+          ["pants-color", preset.pants],
+        ].forEach(([part, color]) => {
+          portrait.querySelectorAll(`.${part}`).forEach((shape) => shape.setAttribute("fill", color));
+        });
+      }
+
+      function ingredientLabel(ingredient) {
+        return ingredient.replace(/\b\w/g, (letter) => letter.toUpperCase());
+      }
+
+      function updateOrderTicket() {
+        const order = roundOrders[orderIndex];
+        if (!order || !barCustomers[order.station].classList.contains("ordered")) {
+          currentOrder.textContent = "Nothing, good job!";
+          return;
+        }
+
+        currentOrder.textContent = `Bar ${order.station + 1}: ${order.name}`;
+      }
+
+      function startCustomerThinking(customer) {
+        customer.classList.add("thinking");
+        customerThinkingTimers.set(customer, window.setTimeout(() => {
+          customerThinkingTimers.delete(customer);
+          if (!customer.classList.contains("thinking")) return;
+          customer.classList.remove("thinking");
+          customer.classList.add("ordered");
+          updateOrderTicket();
+        }, customerThinkingDuration));
+      }
+
+      function updateCustomerRequests() {
+        barCustomers.forEach((customer, stationIndex) => {
+          const nextOrderIndex = roundOrders.findIndex(
+            (order, index) => index >= orderIndex && order.station === stationIndex,
+          );
+          const nextOrder = nextOrderIndex < 0 ? null : roundOrders[nextOrderIndex];
+          const foodIcon = customer.querySelector(".customer-food-icon");
+          const requestIndex = nextOrderIndex < 0 ? "" : String(nextOrderIndex);
+          if (foodIcon.dataset.orderIndex !== requestIndex) {
+            const timer = customerThinkingTimers.get(customer);
+            if (timer !== undefined) window.clearTimeout(timer);
+            customerThinkingTimers.delete(customer);
+            customer.classList.remove("thinking", "ordered");
+            foodIcon.dataset.orderIndex = requestIndex;
+          }
+          foodIcon.dataset.dish = nextOrder?.id ?? "";
+          if (
+            nextOrder
+            && customer.classList.contains("seated")
+            && !customer.classList.contains("thinking")
+            && !customer.classList.contains("ordered")
+          ) {
+            startCustomerThinking(customer);
+          }
+        });
+        updateOrderTicket();
+      }
+
+      function updateRound() {
+        ordersServed.textContent = `${orderIndex} / ${roundOrders.length}`;
+        roundScore.textContent = String(score);
+        updateCustomerRequests();
+
+        if (orderIndex === roundOrders.length) {
+          stopIngredientGathering();
+          stopSaladStationInteraction();
+          resetSaladPreparation();
+          clearMovementInput();
+          resetDashState();
+          resetServiceDoor();
+          cookProgress.hidden = true;
+          roundPlay.hidden = true;
+          roundComplete.hidden = false;
+          gameControls.hidden = true;
+          roundResult.textContent = `You served ${score} orders and earned ${score} points!`;
+          roundRestartButton.hidden = false;
+          barStations.forEach((station) => station.classList.remove("active"));
+          roundRestartButton.focus();
+          return;
+        }
+
+        const order = roundOrders[orderIndex];
+        ingredientIndicators.forEach((indicator, index) => {
+          const ingredient = order.ingredients[index];
+          const spot = prepIngredientSpots[index];
+          indicator.dataset.ingredient = ingredient;
+          indicator.textContent = ingredientLabel(ingredient);
+          spot.dataset.ingredient = ingredient;
+          spot.querySelector(".prep-ingredient-label").textContent = ingredientLabel(ingredient);
+        });
+        updateIngredientIndicators();
+        barStations.forEach((station, index) => {
+          station.classList.toggle("active", index === order.station);
+        });
+        roundFeedback.textContent = "Use Interact or hold E at each prep spot to gather the recipe ingredients.";
+      }
+
+      function animateCustomersEntering() {
+        const floorBounds = restaurantFloor.getBoundingClientRect();
+        const busDoorBounds = arrivalBusDoor.getBoundingClientRect();
+        const serviceDoorBounds = serviceDoor.getBoundingClientRect();
+        const busX = busDoorBounds.left + busDoorBounds.width / 2 - floorBounds.left;
+        const busY = busDoorBounds.top + busDoorBounds.height / 2 - floorBounds.top;
+        const doorX = serviceDoorBounds.left + serviceDoorBounds.width / 2 - floorBounds.left;
+
+        barCustomers.forEach((customer) => {
+          const targetX = customer.offsetLeft + customer.offsetWidth / 2;
+          const targetY = customer.offsetTop + customer.offsetHeight / 2;
+          const outsideDoorY = serviceDoorBounds.bottom + customer.offsetHeight / 2 + 4 - floorBounds.top;
+          const insideDoorY = serviceDoorBounds.top - customer.offsetHeight / 2 - 4 - floorBounds.top;
+          customer.style.setProperty("--bus-entry-x", `${busX - targetX}px`);
+          customer.style.setProperty("--bus-entry-y", `${busY - targetY}px`);
+          customer.style.setProperty("--outside-door-x", `${doorX - targetX}px`);
+          customer.style.setProperty("--outside-door-y", `${outsideDoorY - targetY}px`);
+          customer.style.setProperty("--inside-door-x", `${doorX - targetX}px`);
+          customer.style.setProperty("--inside-door-y", `${insideDoorY - targetY}px`);
+          customer.classList.remove("arriving");
+          void customer.offsetWidth;
+          customer.classList.add("arriving");
+        });
+        openServiceDoor();
+        scheduleServiceDoorClose(2800);
+        busDepartureTimer = window.setTimeout(() => {
+          busDepartureTimer = null;
+          arrivalBus.classList.remove("doors-open", "parked");
+          arrivalBus.classList.add("departing");
+        }, 3000);
+      }
+
+      function resetArrivalSequence() {
+        if (busDepartureTimer !== null) window.clearTimeout(busDepartureTimer);
+        busDepartureTimer = null;
+        arrivalBus.classList.remove("arriving", "parked", "doors-open", "departing");
+        barCustomers.forEach((customer) => customer.classList.remove("arriving", "sitting", "seated", "thinking", "ordered"));
+        customerThinkingTimers.forEach((timer) => window.clearTimeout(timer));
+        customerThinkingTimers.clear();
+        barCustomers.forEach((customer) => {
+          const foodIcon = customer.querySelector(".customer-food-icon");
+          foodIcon.dataset.dish = "";
+          foodIcon.dataset.orderIndex = "";
+        });
+      }
+
+      barCustomers.forEach((customer) => {
+        customer.addEventListener("animationend", (event) => {
+          if (event.target !== customer) return;
+          if (event.animationName === "customer-arrive" && customer.classList.contains("arriving")) {
+            customer.classList.remove("arriving");
+            customer.classList.add("sitting");
+          } else if (event.animationName === "customer-sit" && customer.classList.contains("sitting")) {
+            customer.classList.remove("sitting");
+            customer.classList.add("seated");
+            updateCustomerRequests();
+          }
+        });
+      });
+
+      arrivalBus.addEventListener("animationend", (event) => {
+        if (event.target !== arrivalBus) return;
+        if (event.animationName === "bus-arrive") {
+          arrivalBus.classList.remove("arriving");
+          arrivalBus.classList.add("parked", "doors-open");
+          animateCustomersEntering();
+        } else if (event.animationName === "bus-depart") {
+          arrivalBus.classList.remove("departing", "parked", "doors-open");
+        }
+      });
+
+      function startServingRound() {
+        stopIngredientGathering();
+        clearMovementInput();
+        resetDashState();
+        resetServiceDoor();
+        resetArrivalSequence();
+        resetCookingState();
+        roundOrders = Array.from({ length: 5 }, (_, index) => ({
+          ...dishes[Math.floor(Math.random() * dishes.length)],
+          station: index < barStations.length ? index : Math.floor(Math.random() * barStations.length),
+        }));
+        orderIndex = 0;
+        score = 0;
+        servingWorkerLabel.textContent = `${selectedWorkerName} is on shift. Prepare each customer's order at the stove or island plate.`;
+        roundPlay.hidden = false;
+        roundComplete.hidden = true;
+        gameControls.hidden = false;
+        roundRestartButton.hidden = true;
+        const selectedCard = Array.from(workerCards).find((card) => card.getAttribute("aria-pressed") === "true");
+        const selectedPortrait = selectedCard?.querySelector(".worker-portrait");
+        restaurantPlayer.replaceChildren();
+        if (selectedPortrait) {
+          const playerPortrait = selectedPortrait.cloneNode(true);
+          playerPortrait.classList.add("player-portrait");
+          playerPortrait.setAttribute("aria-hidden", "true");
+          restaurantPlayer.append(playerPortrait);
+        }
+        restaurantPlayer.append(heldIngredientsDisplay);
+        servingScreen.hidden = false;
+        playerX = (restaurantFloor.clientWidth - restaurantPlayer.offsetWidth) / 2;
+        playerY = (restaurantFloor.clientHeight - restaurantPlayer.offsetHeight) / 2;
+        if (collidesAt(playerX, playerY)) {
+          playerY = Math.max(0, serviceBar.offsetTop - restaurantPlayer.offsetHeight - 8);
+        }
+        updatePlayerPosition();
+        arrivalBus.classList.add("arriving");
+        updateRound();
+        roundFeedback.focus();
+      }
+
+      function resetCookingState() {
+        stopIngredientGathering();
+        stopSaladStationInteraction();
+        resetSaladPreparation();
+        if (cookingTimer !== null) window.clearTimeout(cookingTimer);
+        cookingTimer = null;
+        isCooking = false;
+        mealCooked = false;
+        plateStation.classList.remove("plating", "plated");
+        restaurantPlayer.classList.remove("carrying-meal");
+        restaurantPlayer.setAttribute("aria-label", "Selected chef");
+        collectedIngredients.clear();
+        updateHeldIngredients();
+        cookProgress.classList.remove("cooking");
+        cookProgress.hidden = true;
+        cookProgress.setAttribute("aria-valuenow", "0");
+        updateIngredientIndicators();
+      }
+
+      function distanceToKitchenStation(station) {
+        const playerRight = playerX + restaurantPlayer.offsetWidth;
+        const playerBottom = playerY + restaurantPlayer.offsetHeight;
+        const floorBounds = restaurantFloor.getBoundingClientRect();
+        const stationBounds = station.getBoundingClientRect();
+        const stationLeft = stationBounds.left - floorBounds.left - restaurantFloor.clientLeft;
+        const stationTop = stationBounds.top - floorBounds.top - restaurantFloor.clientTop;
+        const horizontalGap = Math.max(
+          stationLeft - playerRight,
+          playerX - (stationLeft + stationBounds.width),
+          0,
+        );
+        const verticalGap = Math.max(
+          stationTop - playerBottom,
+          playerY - (stationTop + stationBounds.height),
+          0,
+        );
+        return Math.hypot(horizontalGap, verticalGap);
+      }
+
+      function isNearKitchenStation(station) {
+        return distanceToKitchenStation(station) < 42;
+      }
+
+      function updateIngredientIndicators() {
+        ingredientIndicators.forEach((indicator, index) => {
+          const ingredient = indicator.dataset.ingredient;
+          const collected = collectedIngredients.has(ingredient);
+          const spot = prepIngredientSpots[index];
+          if (!ingredient || !spot) return;
+          indicator.classList.toggle("collected", collected);
+          indicator.setAttribute("aria-label", `${ingredientLabel(ingredient)}: ${collected ? "collected" : "needed"}`);
+          spot.classList.toggle("collected", collected);
+          spot.setAttribute("aria-label", `${ingredientLabel(ingredient)}${collected ? " collected" : ", use Interact or hold E to gather"}`);
+        });
+      }
+
+      function updateHeldIngredients() {
+        const held = mealCooked ? [] : Array.from(collectedIngredients);
+        heldIngredientsDisplay.replaceChildren(...held.map((ingredient) => {
+          const item = document.createElement("span");
+          item.className = "held-ingredient";
+          item.dataset.ingredient = ingredient;
+          item.setAttribute("aria-hidden", "true");
+          return item;
+        }));
+        restaurantPlayer.setAttribute(
+          "aria-label",
+          mealCooked
+            ? "Selected chef carrying a prepared meal"
+            : held.length
+              ? `Selected chef holding ${held.map(ingredientLabel).join(", ")}`
+              : "Selected chef",
+        );
+      }
+
+      function findNearbyIngredientSpot() {
+        let nearestSpot = null;
+        let nearestDistance = 42;
+        prepIngredientSpots.forEach((spot) => {
+          const ingredient = spot.dataset.ingredient;
+          if (!ingredient || collectedIngredients.has(ingredient)) return;
+          const distance = distanceToKitchenStation(spot);
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearestSpot = spot;
+          }
+        });
+        return nearestSpot;
+      }
+
+      function startIngredientGathering(spot) {
+        if (isCooking || mealCooked) {
+          interactWithStove();
+          return;
+        }
+        if (gatheringTimer !== null) return;
+
+        gatheringSpot = spot;
+        spot.classList.add("gathering");
+        roundFeedback.textContent = `Hold E to gather ${ingredientLabel(spot.dataset.ingredient)}...`;
+        gatheringTimer = window.setTimeout(() => {
+          gatheringTimer = null;
+          const targetSpot = gatheringSpot;
+          gatheringSpot = null;
+          if (targetSpot) targetSpot.classList.remove("gathering");
+          if (!isHoldingE || !targetSpot || !isNearKitchenStation(targetSpot)) return;
+          collectIngredient(targetSpot);
+          isHoldingE = false;
+        }, holdInteractionDuration);
+      }
+
+      function stopIngredientGathering() {
+        isHoldingE = false;
+        if (gatheringTimer !== null) window.clearTimeout(gatheringTimer);
+        gatheringTimer = null;
+        if (gatheringSpot) gatheringSpot.classList.remove("gathering");
+        gatheringSpot = null;
+      }
+
+      function stopSaladStationInteraction() {
+        isHoldingE = false;
+        if (saladEntryTimer !== null) window.clearTimeout(saladEntryTimer);
+        saladEntryTimer = null;
+        isEnteringSaladPrep = false;
+        plateStation.classList.remove("plating");
+      }
+
+      function resetSaladPreparation() {
+        if (saladChopTimer !== null) window.clearTimeout(saladChopTimer);
+        if (saladTimingFrame !== null) cancelAnimationFrame(saladTimingFrame);
+        saladChopTimer = null;
+        saladTimingFrame = null;
+        saladTimingAssist = reducedMotionPreference.matches;
+        saladTimingMarker.style.left = "50%";
+        updateSaladTimingAssistControls();
+        isChoppingSalad = false;
+        saladBoard.classList.remove("chopping");
+        saladPrepScreen.hidden = true;
+        saladPrepIndex = 0;
+        saladPrepOrder = null;
+        saladCurrentIngredient.dataset.ingredient = "";
+        saladCurrentIngredient.textContent = "";
+        saladPlateItems.replaceChildren();
+        saladRecipeList.replaceChildren();
+        saladStepCount.textContent = "";
+        saladPrepFeedback.textContent = "";
+        saladChopButton.disabled = true;
+        saladReadyButton.disabled = true;
+      }
+
+      function updateSaladTimingAssistControls() {
+        saladAssistButton.setAttribute("aria-pressed", String(saladTimingAssist));
+        saladAssistButton.textContent = `Timing assist: ${saladTimingAssist ? "On" : "Off"}`;
+        saladTimingInstruction.textContent = saladTimingAssist
+          ? "Timing assist is on. Press Space whenever you're ready."
+          : "Press Space when the marker reaches the green zone.";
+        saladTimingMeter.setAttribute(
+          "aria-label",
+          saladTimingAssist
+            ? "Timing assist is on. Press Space at any time to chop."
+            : "Timing meter. Press Space when the marker is in the green zone.",
+        );
+      }
+
+      function setSaladTimingAssist(enabled) {
+        saladTimingAssist = enabled;
+        updateSaladTimingAssistControls();
+        if (enabled) {
+          if (saladTimingFrame !== null) cancelAnimationFrame(saladTimingFrame);
+          saladTimingFrame = null;
+          saladTimingMarker.style.left = "50%";
+        } else if (!saladPrepScreen.hidden && saladTimingFrame === null) {
+          saladTimingStart = performance.now();
+          saladTimingFrame = requestAnimationFrame(updateSaladTimingMeter);
+        }
+        updateSaladPrepScreen();
+      }
+
+      function updateSaladPrepScreen() {
+        if (!saladPrepOrder) return;
+        const ingredients = saladPrepOrder.ingredients;
+        const nextIngredient = ingredients[saladPrepIndex];
+        saladStepCount.textContent = saladPrepIndex === ingredients.length
+          ? `${ingredients.length} of ${ingredients.length} ingredients chopped`
+          : `Ingredient ${saladPrepIndex + 1} of ${ingredients.length}`;
+        saladCurrentIngredient.dataset.ingredient = nextIngredient ?? "";
+        saladCurrentIngredient.textContent = nextIngredient
+          ? ingredientLabel(nextIngredient)
+          : "ALL CHOPPED";
+        saladRecipeList.replaceChildren(...ingredients.map((ingredient, index) => {
+          const item = document.createElement("li");
+          item.className = "salad-recipe-step";
+          item.dataset.ingredient = ingredient;
+          item.textContent = ingredientLabel(ingredient);
+          if (index < saladPrepIndex) item.classList.add("chopped");
+          else if (index === saladPrepIndex) item.classList.add("up-next");
+          return item;
+        }));
+        saladPlateItems.replaceChildren(...ingredients.slice(0, saladPrepIndex).flatMap((ingredient) =>
+          Array.from({ length: 3 }, () => {
+            const piece = document.createElement("span");
+            piece.className = "salad-chopped-piece";
+            piece.dataset.ingredient = ingredient;
+            piece.setAttribute("role", "listitem");
+            piece.setAttribute("aria-label", `Chopped ${ingredientLabel(ingredient)}`);
+            return piece;
+          }),
+        ));
+        saladChopButton.textContent = nextIngredient
+          ? `Chop and add ${ingredientLabel(nextIngredient)} (Space)`
+          : "All ingredients chopped";
+        saladChopButton.disabled = !nextIngredient || isChoppingSalad;
+        saladReadyButton.disabled = saladPrepIndex !== ingredients.length || isChoppingSalad;
+        saladPrepFeedback.textContent = nextIngredient
+          ? saladTimingAssist
+            ? `Timing assist is on. Press Space to chop ${ingredientLabel(nextIngredient)} whenever you're ready.`
+            : `Next, chop and add ${ingredientLabel(nextIngredient)}.`
+          : "Everything is on the plate. Press Ready to return to the kitchen.";
+      }
+
+      function openSaladPrepScreen(order) {
+        if (order.needsCooking) return;
+        resetSaladPreparation();
+        saladPrepOrder = order;
+        saladPrepScreen.hidden = false;
+        saladTimingStart = performance.now();
+        if (!saladTimingAssist) saladTimingFrame = requestAnimationFrame(updateSaladTimingMeter);
+        updateSaladPrepScreen();
+        saladChopButton.focus();
+      }
+
+      function getSaladTimingPosition(now) {
+        const phase = ((now - saladTimingStart) % (saladTimingSweepDuration * 2)) / saladTimingSweepDuration;
+        return phase <= 1 ? phase : 2 - phase;
+      }
+
+      function updateSaladTimingMeter(now) {
+        if (saladPrepScreen.hidden || saladTimingAssist) {
+          saladTimingFrame = null;
+          return;
+        }
+        saladTimingMarker.style.left = `${getSaladTimingPosition(now) * 100}%`;
+        saladTimingFrame = requestAnimationFrame(updateSaladTimingMeter);
+      }
+
+      function chopNextSaladIngredient() {
+        if (saladPrepScreen.hidden || !saladPrepOrder || isChoppingSalad) return;
+        const ingredient = saladPrepOrder.ingredients[saladPrepIndex];
+        if (!ingredient) return;
+
+        const timingPosition = getSaladTimingPosition(performance.now());
+        const hit = saladTimingAssist || (timingPosition >= 0.4 && timingPosition <= 0.6);
+        isChoppingSalad = true;
+        saladBoard.classList.add("chopping");
+        saladChopButton.disabled = true;
+        saladReadyButton.disabled = true;
+        saladPrepFeedback.textContent = hit
+          ? `Great timing! Chopping ${ingredientLabel(ingredient)}...`
+          : "Miss! Wait for the marker to reach the green zone.";
+        saladBoard.focus();
+        saladChopTimer = window.setTimeout(() => {
+          saladChopTimer = null;
+          isChoppingSalad = false;
+          saladBoard.classList.remove("chopping");
+          if (hit) saladPrepIndex += 1;
+          updateSaladPrepScreen();
+          if (hit) {
+            (saladPrepIndex === saladPrepOrder.ingredients.length ? saladReadyButton : saladChopButton).focus();
+          } else {
+            saladPrepFeedback.textContent = "Miss! Try again when the marker reaches the green zone.";
+          }
+        }, saladChopDuration);
+      }
+
+      function finishSaladPreparation() {
+        if (
+          saladPrepScreen.hidden
+          || !saladPrepOrder
+          || isChoppingSalad
+          || saladPrepIndex !== saladPrepOrder.ingredients.length
+        ) return;
+
+        const order = saladPrepOrder;
+        saladPrepScreen.hidden = true;
+        plateStation.classList.add("plated");
+        resetSaladPreparation();
+        finishMealPreparation(order);
+        roundFeedback.focus();
+      }
+
+      function readyIngredientsPrompt(order) {
+        return order.needsCooking
+          ? "Ingredients ready! Take them to the stove and use Interact or press E."
+          : "Ingredients ready! Take them to the island plate and use Interact or hold E.";
+      }
+
+      function collectIngredient(spot) {
+        const ingredient = spot.dataset.ingredient;
+        if (isCooking || mealCooked || !ingredient || collectedIngredients.has(ingredient)) return;
+        if (!isNearKitchenStation(spot)) {
+          roundFeedback.textContent = "Stand beside the matching prep spot and use Interact or hold E to gather it.";
+          return;
+        }
+
+        collectedIngredients.add(ingredient);
+        updateIngredientIndicators();
+        updateHeldIngredients();
+        const order = roundOrders[orderIndex];
+        roundFeedback.textContent = collectedIngredients.size === order.ingredients.length
+          ? readyIngredientsPrompt(order)
+          : `Collected ${ingredientLabel(ingredient)} (${collectedIngredients.size}/${order.ingredients.length}). Use Interact or hold E at the next prep spot.`;
+      }
+
+      function finishMealPreparation(order) {
+        mealCooked = true;
+        restaurantPlayer.classList.add("carrying-meal");
+        updateHeldIngredients();
+        roundFeedback.textContent = `Your ${order.name} is ready! Take it to Bar ${order.station + 1} and press Space.`;
+      }
+
+      function startSaladPrepEntry(order) {
+        if (isEnteringSaladPrep || saladEntryTimer !== null) return;
+
+        isEnteringSaladPrep = true;
+        plateStation.classList.add("plating");
+        roundFeedback.textContent = `Hold E to start preparing the ${order.name}...`;
+        saladEntryTimer = window.setTimeout(() => {
+          saladEntryTimer = null;
+          isEnteringSaladPrep = false;
+          plateStation.classList.remove("plating");
+          if (!isHoldingE || !isNearKitchenStation(plateStation)) return;
+          isHoldingE = false;
+          openSaladPrepScreen(order);
+        }, holdInteractionDuration);
+      }
+
+      function interactWithPlateStation(skipHold = false) {
+        if (isCooking) {
+          roundFeedback.textContent = "Wait for the stove to finish cooking first.";
+          return;
+        }
+        if (mealCooked) {
+          roundFeedback.textContent = "Meal ready! Carry it to the highlighted bar and press Space.";
+          return;
+        }
+
+        const order = roundOrders[orderIndex];
+        if (order.needsCooking) {
+          roundFeedback.textContent = "This order needs cooking. Take it to the stove and use Interact or press E.";
+          return;
+        }
+        if (collectedIngredients.size !== order.ingredients.length) {
+          roundFeedback.textContent = "Gather all the salad ingredients at the prep counter first.";
+          return;
+        }
+        if (!isNearKitchenStation(plateStation)) {
+          roundFeedback.textContent = "Take the salad ingredients to the plate area on the kitchen island.";
+          return;
+        }
+
+        if (skipHold) {
+          openSaladPrepScreen(order);
+          return;
+        }
+        startSaladPrepEntry(order);
+      }
+
+      function interactWithStove() {
+        if (isCooking) {
+          roundFeedback.textContent = "Your meal is cooking. Wait until it is ready.";
+          return;
+        }
+        if (mealCooked) {
+          roundFeedback.textContent = "Meal ready! Carry it to the highlighted bar and press Space.";
+          return;
+        }
+
+        const order = roundOrders[orderIndex];
+        if (!order.needsCooking) {
+          roundFeedback.textContent = `The ${order.name} does not need cooking. Take it to the island plate and use Interact or hold E.`;
+          return;
+        }
+        if (collectedIngredients.size !== order.ingredients.length) {
+          roundFeedback.textContent = isNearKitchenStation(kitchenCounter)
+            ? "Use Interact or hold E beside each prep spot until it is gathered."
+            : "Use Interact or hold E at each prep spot to gather the recipe ingredients first.";
+          return;
+        }
+        if (!isNearKitchenStation(stoveStation)) {
+          roundFeedback.textContent = "Carry the ingredients to the stove and use Interact or press E to cook.";
+          return;
+        }
+
+        isCooking = true;
+        cookProgress.hidden = false;
+        cookProgress.setAttribute("aria-valuenow", "0");
+        cookProgress.classList.remove("cooking");
+        void cookProgress.offsetWidth;
+        cookProgress.classList.add("cooking");
+        roundFeedback.textContent = `Cooking ${order.name}...`;
+        cookingTimer = window.setTimeout(() => {
+          cookingTimer = null;
+          isCooking = false;
+          cookProgress.classList.remove("cooking");
+          cookProgress.hidden = true;
+          cookProgress.setAttribute("aria-valuenow", "100");
+          finishMealPreparation(order);
+        }, 2000);
+      }
+
+      function interactWithAccessibleControl() {
+        if (servingScreen.hidden || roundPlay.hidden || !saladPrepScreen.hidden) return;
+        const order = roundOrders[orderIndex];
+        const nearbySpot = findNearbyIngredientSpot();
+        if (nearbySpot) {
+          collectIngredient(nearbySpot);
+        } else if (order?.needsCooking && isNearKitchenStation(stoveStation)) {
+          interactWithStove();
+        } else if (order && !order.needsCooking && isNearKitchenStation(plateStation)) {
+          interactWithPlateStation(true);
+        } else if (isNearKitchenStation(kitchenCounter)) {
+          roundFeedback.textContent = order && collectedIngredients.size === order.ingredients.length
+            ? readyIngredientsPrompt(order)
+            : "Move beside an ingredient spot and use Interact to gather it.";
+        } else if (order?.needsCooking) {
+          interactWithStove();
+        } else {
+          interactWithPlateStation(true);
+        }
+      }
+
+      function updatePlayerPosition() {
+        restaurantPlayer.style.left = `${playerX}px`;
+        restaurantPlayer.style.top = `${playerY}px`;
+      }
+
+      function startDash() {
+        if (isDashing || isTired) {
+          roundFeedback.textContent = "Catch your breath before dashing again.";
+          return;
+        }
+        if (movementKeys.size === 0) {
+          roundFeedback.textContent = "Hold a direction and press Q to dash.";
+          return;
+        }
+
+        isDashing = true;
+        restaurantPlayer.classList.add("dashing");
+        dashTimer = window.setTimeout(() => {
+          dashTimer = null;
+          isDashing = false;
+          isTired = true;
+          restaurantPlayer.classList.remove("dashing");
+          restaurantPlayer.classList.add("tired");
+          fatigueTimer = window.setTimeout(() => {
+            fatigueTimer = null;
+            isTired = false;
+            restaurantPlayer.classList.remove("tired");
+          }, dashFatigueDuration);
+        }, dashDuration);
+      }
+
+      function resetDashState() {
+        if (dashTimer !== null) window.clearTimeout(dashTimer);
+        if (fatigueTimer !== null) window.clearTimeout(fatigueTimer);
+        dashTimer = null;
+        fatigueTimer = null;
+        isDashing = false;
+        isTired = false;
+        restaurantPlayer.classList.remove("dashing", "tired");
+      }
+
+      function collidesAt(x, y) {
+        const right = x + restaurantPlayer.offsetWidth;
+        const bottom = y + restaurantPlayer.offsetHeight;
+        return Array.from(restaurantObstacles).some((obstacle) => {
+          if (obstacle === serviceDoor && serviceDoorOpen) return false;
+          return (
+            x < obstacle.offsetLeft + obstacle.offsetWidth
+            && right > obstacle.offsetLeft
+            && y < obstacle.offsetTop + obstacle.offsetHeight
+            && bottom > obstacle.offsetTop
+          );
+        });
+      }
+
+      function distanceToServiceDoor() {
+        const playerCenterX = playerX + restaurantPlayer.offsetWidth / 2;
+        const playerCenterY = playerY + restaurantPlayer.offsetHeight / 2;
+        const doorCenterX = serviceDoor.offsetLeft + serviceDoor.offsetWidth / 2;
+        const doorCenterY = serviceDoor.offsetTop + serviceDoor.offsetHeight / 2;
+        return Math.hypot(playerCenterX - doorCenterX, playerCenterY - doorCenterY);
+      }
+
+      function openServiceDoor() {
+        if (serviceDoorOpen) return;
+        const playerCenterY = playerY + restaurantPlayer.offsetHeight / 2;
+        const doorCenterY = serviceDoor.offsetTop + serviceDoor.offsetHeight / 2;
+        serviceDoorOpen = true;
+        doorOpeningSide = Math.sign(playerCenterY - doorCenterY) || -1;
+        doorHasBeenCrossed = false;
+        serviceDoor.classList.add("open");
+      }
+
+      function closeServiceDoor() {
+        serviceDoorOpen = false;
+        doorOpeningSide = 0;
+        doorHasBeenCrossed = false;
+        serviceDoor.classList.remove("open");
+      }
+
+      function scheduleServiceDoorClose(delay) {
+        if (doorCloseTimer !== null) return;
+        doorCloseTimer = window.setTimeout(() => {
+          doorCloseTimer = null;
+          if (serviceDoorOpen && (doorHasBeenCrossed || distanceToServiceDoor() >= 68)) {
+            closeServiceDoor();
+          }
+        }, delay);
+      }
+
+      function resetServiceDoor() {
+        if (doorCloseTimer !== null) window.clearTimeout(doorCloseTimer);
+        doorCloseTimer = null;
+        closeServiceDoor();
+      }
+
+      function updateServiceDoor() {
+        const distance = distanceToServiceDoor();
+        if (!serviceDoorOpen && distance < 68) openServiceDoor();
+        if (!serviceDoorOpen) return;
+
+        const playerCenterY = playerY + restaurantPlayer.offsetHeight / 2;
+        const doorCenterY = serviceDoor.offsetTop + serviceDoor.offsetHeight / 2;
+        const onStartingSide = (playerCenterY - doorCenterY) * doorOpeningSide > 0;
+        const crossedDoor = doorOpeningSide < 0
+          ? playerCenterY > doorCenterY + restaurantPlayer.offsetHeight / 2
+          : playerCenterY < doorCenterY - restaurantPlayer.offsetHeight / 2;
+        if (crossedDoor) doorHasBeenCrossed = true;
+        if (doorHasBeenCrossed && onStartingSide) doorHasBeenCrossed = false;
+
+        if (doorHasBeenCrossed || distance >= 68) {
+          scheduleServiceDoorClose(650);
+        } else if (doorCloseTimer !== null) {
+          window.clearTimeout(doorCloseTimer);
+          doorCloseTimer = null;
+        }
+      }
+
+      function clearMovementInput() {
+        movementKeys.clear();
+        if (movementFrame !== null) cancelAnimationFrame(movementFrame);
+        movementFrame = null;
+        previousMovementFrame = null;
+        restaurantPlayer.classList.remove("walking");
+      }
+
+      function movePlayer(dx, dy, elapsedSeconds) {
+        const magnitude = Math.hypot(dx, dy);
+        if (magnitude === 0) return false;
+        const movementStateMultiplier = isDashing
+          ? dashSpeedMultiplier
+          : isTired
+            ? tiredSpeedMultiplier
+            : 1;
+        const carriedItemCount = mealCooked ? 1 : collectedIngredients.size;
+        const carryMultiplier = Math.max(
+          minimumCarrySpeedMultiplier,
+          1 - carriedItemCount * carrySpeedPenaltyPerItem,
+        );
+        const speedMultiplier = movementStateMultiplier * carryMultiplier;
+        const distance = movementSpeed * speedMultiplier * elapsedSeconds;
+        dx = (dx / magnitude) * distance;
+        dy = (dy / magnitude) * distance;
+        const maxX = Math.max(0, restaurantFloor.clientWidth - restaurantPlayer.offsetWidth);
+        const maxY = Math.max(0, restaurantFloor.clientHeight - restaurantPlayer.offsetHeight);
+        const nextX = Math.min(maxX, Math.max(0, playerX + dx));
+        const nextY = Math.min(maxY, Math.max(0, playerY + dy));
+        const oldX = playerX;
+        const oldY = playerY;
+        if (!collidesAt(nextX, playerY)) playerX = nextX;
+        if (!collidesAt(playerX, nextY)) playerY = nextY;
+        if (playerX !== oldX || playerY !== oldY) updatePlayerPosition();
+        return playerX !== oldX || playerY !== oldY;
+      }
+
+      function stepPlayer(dx, dy) {
+        if (servingScreen.hidden || roundPlay.hidden || !saladPrepScreen.hidden) return;
+        if (!movePlayer(dx, dy, 32 / movementSpeed)) return;
+        if (gatheringSpot && !isNearKitchenStation(gatheringSpot)) stopIngredientGathering();
+        if (isEnteringSaladPrep && !isNearKitchenStation(plateStation)) stopSaladStationInteraction();
+        updateServiceDoor();
+      }
+
+      function animateMovement(timestamp) {
+        movementFrame = null;
+        if (servingScreen.hidden || roundPlay.hidden || !saladPrepScreen.hidden || movementKeys.size === 0) {
+          clearMovementInput();
+          return;
+        }
+
+        const elapsedSeconds = previousMovementFrame === null
+          ? 0
+          : Math.min((timestamp - previousMovementFrame) / 1000, 0.05);
+        previousMovementFrame = timestamp;
+        let dx = 0;
+        let dy = 0;
+        movementKeys.forEach((key) => {
+          const [keyX, keyY] = movementDirections.get(key);
+          dx += keyX;
+          dy += keyY;
+        });
+        restaurantPlayer.classList.toggle("walking", movePlayer(dx, dy, elapsedSeconds));
+        if (gatheringSpot && !isNearKitchenStation(gatheringSpot)) stopIngredientGathering();
+        if (isEnteringSaladPrep && !isNearKitchenStation(plateStation)) stopSaladStationInteraction();
+        updateServiceDoor();
+        movementFrame = requestAnimationFrame(animateMovement);
+      }
+
+      function isNearStation(station) {
+        const playerCenterX = playerX + restaurantPlayer.offsetWidth / 2;
+        const playerCenterY = playerY + restaurantPlayer.offsetHeight / 2;
+        const stationCenterX = station.offsetLeft + station.offsetWidth / 2;
+        const stationCenterY = station.offsetTop + station.offsetHeight / 2;
+        return Math.hypot(playerCenterX - stationCenterX, playerCenterY - stationCenterY) < 88;
+      }
+
+      function serveCurrentOrder() {
+        if (!saladPrepScreen.hidden) return;
+        if (isCooking) {
+          roundFeedback.textContent = "Wait until the meal is finished before serving.";
+          return;
+        }
+        if (!mealCooked) {
+          roundFeedback.textContent = "Prepare the requested meal before serving.";
+          return;
+        }
+
+        const order = roundOrders[orderIndex];
+        const targetStation = barStations[order.station];
+        if (!isNearStation(targetStation)) {
+          roundFeedback.textContent = `Walk to the highlighted Bar ${order.station + 1} first.`;
+          return;
+        }
+
+        score += 1;
+        orderIndex += 1;
+        resetCookingState();
+        roundFeedback.textContent = "Order served! Find the next customer at the bar.";
+        updateRound();
+      }
+
+      playButton.addEventListener("click", () => {
+        workerRosters.forEach(chooseDifferentPreset);
+        workerCards.forEach((card) => card.setAttribute("aria-pressed", "false"));
+        selectionStatus.textContent = "";
+        nextButton.hidden = true;
+        welcomeScreen.hidden = true;
+        workerScreen.hidden = false;
+        workerCards[0].focus();
+      });
+
+      backButton.addEventListener("click", () => {
+        workerScreen.hidden = true;
+        welcomeScreen.hidden = false;
+        playButton.focus();
+      });
+
+      nextButton.addEventListener("click", () => {
+        workerScreen.hidden = true;
+        if (tutorialShown) {
+          startServingRound();
+          return;
+        }
+
+        tutorialShown = true;
+        tutorialScreen.hidden = false;
+        tutorialNextButton.focus();
+      });
+
+      tutorialBackButton.addEventListener("click", () => {
+        tutorialScreen.hidden = true;
+        workerScreen.hidden = false;
+        nextButton.focus();
+      });
+
+      tutorialNextButton.addEventListener("click", () => {
+        tutorialScreen.hidden = true;
+        startServingRound();
+      });
+
+      servingBackButton.addEventListener("click", () => {
+        clearMovementInput();
+        resetDashState();
+        resetServiceDoor();
+        resetArrivalSequence();
+        resetCookingState();
+        servingScreen.hidden = true;
+        workerScreen.hidden = false;
+        nextButton.focus();
+      });
+
+      roundRestartButton.addEventListener("click", startServingRound);
+      saladAssistButton.addEventListener("click", () => {
+        setSaladTimingAssist(!saladTimingAssist);
+      });
+      reducedMotionPreference.addEventListener("change", (event) => {
+        if (event.matches && !saladPrepScreen.hidden) setSaladTimingAssist(true);
+      });
+      saladChopButton.addEventListener("click", chopNextSaladIngredient);
+      saladReadyButton.addEventListener("click", finishSaladPreparation);
+      directionControls.forEach((button) => {
+        button.addEventListener("click", () => {
+          const direction = stepDirections.get(button.dataset.direction);
+          if (direction) stepPlayer(direction[0], direction[1]);
+        });
+      });
+      interactControl.addEventListener("click", interactWithAccessibleControl);
+      serveControl.addEventListener("click", serveCurrentOrder);
+
+      document.addEventListener("keydown", (event) => {
+        if (servingScreen.hidden || roundPlay.hidden) return;
+
+        if (!saladPrepScreen.hidden) {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            return;
+          }
+          if (event.key === "Tab") {
+            const buttons = [...saladPrepScreen.querySelectorAll("button:not(:disabled)")];
+            if (buttons.length === 0) {
+              event.preventDefault();
+              saladBoard.focus();
+            } else if (event.shiftKey && document.activeElement === buttons[0]) {
+              event.preventDefault();
+              buttons[buttons.length - 1].focus();
+            } else if (!event.shiftKey && document.activeElement === buttons[buttons.length - 1]) {
+              event.preventDefault();
+              buttons[0].focus();
+            }
+          }
+          if (
+            (event.code === "Space" || event.key === " ")
+            && saladPrepOrder?.ingredients[saladPrepIndex]
+            && !(event.target instanceof HTMLButtonElement)
+          ) {
+            event.preventDefault();
+            if (!event.repeat) chopNextSaladIngredient();
+          }
+          return;
+        }
+
+        if (
+          event.code === "Space"
+          && event.target instanceof HTMLButtonElement
+          && event.target.closest(".game-controls")
+        ) return;
+
+        const key = event.key.toLowerCase();
+        if (movementDirections.has(key)) {
+          event.preventDefault();
+          movementKeys.add(key);
+          if (movementFrame === null) movementFrame = requestAnimationFrame(animateMovement);
+          return;
+        }
+
+        if (key === "q") {
+          event.preventDefault();
+          if (!event.repeat) startDash();
+          return;
+        }
+
+        if (key === "e") {
+          event.preventDefault();
+          if (event.repeat) return;
+          isHoldingE = true;
+          const order = roundOrders[orderIndex];
+          const nearbySpot = findNearbyIngredientSpot();
+          if (nearbySpot) {
+            startIngredientGathering(nearbySpot);
+          } else if (order?.needsCooking && isNearKitchenStation(stoveStation)) {
+            interactWithStove();
+          } else if (order && !order.needsCooking && isNearKitchenStation(plateStation)) {
+            interactWithPlateStation();
+          } else if (isNearKitchenStation(kitchenCounter)) {
+            roundFeedback.textContent = order && collectedIngredients.size === order.ingredients.length
+              ? readyIngredientsPrompt(order)
+              : "Move beside an ingredient spot and use Interact or hold E to gather it.";
+          } else if (order?.needsCooking) {
+            interactWithStove();
+          } else {
+            interactWithPlateStation();
+          }
+          return;
+        }
+
+        if (event.code === "Space" || event.key === " ") {
+          event.preventDefault();
+          serveCurrentOrder();
+        }
+      });
+
+      document.addEventListener("keyup", (event) => {
+        const key = event.key.toLowerCase();
+        if (key === "e" && saladPrepScreen.hidden) {
+          stopIngredientGathering();
+          stopSaladStationInteraction();
+        }
+        movementKeys.delete(key);
+        if (movementKeys.size === 0) clearMovementInput();
+      });
+
+      window.addEventListener("blur", () => {
+        clearMovementInput();
+        stopIngredientGathering();
+        if (saladPrepScreen.hidden) stopSaladStationInteraction();
+      });
+
+      workerCards.forEach((card) => {
+        card.addEventListener("click", () => {
+          workerCards.forEach((workerCard) => {
+            workerCard.setAttribute("aria-pressed", String(workerCard === card));
+          });
+          selectionStatus.textContent = `${card.dataset.worker} is your selected worker.`;
+          selectedWorkerName = card.dataset.worker;
+          nextButton.hidden = false;
+        });
+      });
+    </script>
+  </body>
+</html>
