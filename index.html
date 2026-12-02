@@ -1220,9 +1220,9 @@
 
       .salad-knife {
         position: absolute;
-        z-index: 2;
-        top: 16%;
-        left: 52%;
+        z-index: 3;
+        top: 12%;
+        left: 36%;
         width: 15px;
         height: 68px;
         transform: rotate(32deg);
@@ -1243,20 +1243,73 @@
       }
 
       .salad-board.chopping .salad-knife {
-        animation: salad-chop 220ms steps(2, end) 1;
+        animation: salad-chop var(--salad-chop-duration) steps(3, end) 1;
       }
 
       .salad-board.chopping .salad-current-ingredient {
         animation: salad-shake 100ms steps(2, end) 2;
       }
 
+      .salad-current-ingredient.chopped {
+        visibility: hidden;
+      }
+
+      .salad-board.sweeping .salad-knife {
+        animation: salad-sweep var(--salad-sweep-duration) ease-in-out 1 both;
+      }
+
+      .salad-flying-piece {
+        position: absolute;
+        z-index: 2;
+        width: 16px;
+        height: 14px;
+        border: 3px solid #38251d;
+        background: var(--ingredient-color);
+        box-shadow: 2px 2px 0 rgb(56 37 29 / 40%);
+        pointer-events: none;
+        animation: salad-sweep-piece var(--salad-sweep-duration) ease-in 1 both;
+      }
+
+      .salad-flying-piece[data-ingredient="lettuce"] {
+        --ingredient-color: #8fca76;
+      }
+
+      .salad-flying-piece[data-ingredient="tomato"] {
+        --ingredient-color: #ed8370;
+      }
+
+      .salad-flying-piece[data-ingredient="cucumber"] {
+        --ingredient-color: #89c7a2;
+      }
+
       @keyframes salad-chop {
         0%, 100% {
-          transform: translate(0, 0) rotate(32deg);
+          transform: rotate(32deg);
         }
 
-        50% {
-          transform: translate(-26px, 48px) rotate(32deg);
+        40%, 65% {
+          transform: translate(var(--chop-x), var(--chop-y)) rotate(32deg);
+        }
+      }
+
+      @keyframes salad-sweep {
+        from {
+          transform: translate(var(--chop-x), var(--chop-y)) rotate(32deg);
+        }
+
+        to {
+          transform: translate(var(--sweep-x), var(--sweep-y)) rotate(32deg);
+        }
+      }
+
+      @keyframes salad-sweep-piece {
+        from {
+          transform: translate(0, 0) rotate(0) scale(1);
+        }
+
+        to {
+          transform: translate(var(--sweep-x), var(--sweep-y)) rotate(300deg) scale(0.6);
+          opacity: 0.25;
         }
       }
 
@@ -2860,8 +2913,17 @@
       let saladPrepOrder = null;
       const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
       let saladTimingAssist = reducedMotionPreference.matches;
-      const saladChopDuration = 220;
+      const saladChopDuration = 320;
+      const saladSweepDuration = 500;
+      const saladSweepStagger = 70;
+      const saladSweepPieceOffsets = [
+        { x: -12, y: -7 },
+        { x: 0, y: 0 },
+        { x: 12, y: 7 },
+      ];
       const saladTimingSweepDuration = 1200;
+      saladBoard.style.setProperty("--salad-chop-duration", `${saladChopDuration}ms`);
+      saladBoard.style.setProperty("--salad-sweep-duration", `${saladSweepDuration}ms`);
       let playerX = 0;
       let playerY = 0;
       let serviceDoorOpen = false;
@@ -3296,7 +3358,9 @@
         saladTimingMarker.style.left = "50%";
         updateSaladTimingAssistControls();
         isChoppingSalad = false;
-        saladBoard.classList.remove("chopping");
+        saladBoard.classList.remove("chopping", "sweeping");
+        saladBoard.querySelectorAll(".salad-flying-piece").forEach((piece) => piece.remove());
+        saladCurrentIngredient.classList.remove("chopped");
         saladPrepScreen.hidden = true;
         saladPrepIndex = 0;
         saladPrepOrder = null;
@@ -3405,6 +3469,42 @@
         saladTimingFrame = requestAnimationFrame(updateSaladTimingMeter);
       }
 
+      function getBoardCenter(element, boardRect) {
+        const rect = element.getBoundingClientRect();
+        return {
+          x: rect.left + rect.width / 2 - boardRect.left - saladBoard.clientLeft,
+          y: rect.top + rect.height / 2 - boardRect.top - saladBoard.clientTop,
+        };
+      }
+
+      function startSaladSweep(ingredient) {
+        const boardRect = saladBoard.getBoundingClientRect();
+        const ingredientCenter = getBoardCenter(saladCurrentIngredient, boardRect);
+        const knifeCenter = getBoardCenter(saladBoard.querySelector(".salad-knife"), boardRect);
+        const plateCenter = getBoardCenter(saladBoard.querySelector(".salad-plate"), boardRect);
+        const chopX = ingredientCenter.x - knifeCenter.x;
+        const chopY = ingredientCenter.y - knifeCenter.y;
+        saladBoard.style.setProperty("--chop-x", `${chopX}px`);
+        saladBoard.style.setProperty("--chop-y", `${chopY}px`);
+        saladBoard.style.setProperty("--sweep-x", `${plateCenter.x - knifeCenter.x}px`);
+        saladBoard.style.setProperty("--sweep-y", `${plateCenter.y - knifeCenter.y}px`);
+        saladCurrentIngredient.classList.add("chopped");
+
+        saladSweepPieceOffsets.forEach(({ x, y }, index) => {
+          const piece = document.createElement("span");
+          piece.className = "salad-flying-piece";
+          piece.dataset.ingredient = ingredient;
+          piece.setAttribute("aria-hidden", "true");
+          piece.style.left = `${ingredientCenter.x + x}px`;
+          piece.style.top = `${ingredientCenter.y + y}px`;
+          piece.style.setProperty("--sweep-x", `${plateCenter.x - ingredientCenter.x - x}px`);
+          piece.style.setProperty("--sweep-y", `${plateCenter.y - ingredientCenter.y - y}px`);
+          piece.style.animationDelay = `${index * saladSweepStagger}ms`;
+          saladBoard.append(piece);
+        });
+        saladBoard.classList.add("sweeping");
+      }
+
       function chopNextSaladIngredient() {
         if (saladPrepScreen.hidden || !saladPrepOrder || isChoppingSalad) return;
         const ingredient = saladPrepOrder.ingredients[saladPrepIndex];
@@ -3413,6 +3513,11 @@
         const timingPosition = getSaladTimingPosition(performance.now());
         const hit = saladTimingAssist || (timingPosition >= 0.4 && timingPosition <= 0.6);
         isChoppingSalad = true;
+        const boardRect = saladBoard.getBoundingClientRect();
+        const knifeCenter = getBoardCenter(saladBoard.querySelector(".salad-knife"), boardRect);
+        const ingredientCenter = getBoardCenter(saladCurrentIngredient, boardRect);
+        saladBoard.style.setProperty("--chop-x", `${ingredientCenter.x - knifeCenter.x}px`);
+        saladBoard.style.setProperty("--chop-y", `${ingredientCenter.y - knifeCenter.y}px`);
         saladBoard.classList.add("chopping");
         saladChopButton.disabled = true;
         saladReadyButton.disabled = true;
@@ -3424,13 +3529,24 @@
           saladChopTimer = null;
           isChoppingSalad = false;
           saladBoard.classList.remove("chopping");
-          if (hit) saladPrepIndex += 1;
-          updateSaladPrepScreen();
-          if (hit) {
-            (saladPrepIndex === saladPrepOrder.ingredients.length ? saladReadyButton : saladChopButton).focus();
-          } else {
+          if (!hit) {
+            updateSaladPrepScreen();
             saladPrepFeedback.textContent = "Miss! Try again when the marker reaches the green zone.";
+            return;
           }
+          isChoppingSalad = true;
+          saladPrepFeedback.textContent = `Sweeping chopped ${ingredientLabel(ingredient)} onto the plate...`;
+          startSaladSweep(ingredient);
+          saladChopTimer = window.setTimeout(() => {
+            saladChopTimer = null;
+            isChoppingSalad = false;
+            saladBoard.classList.remove("sweeping");
+            saladBoard.querySelectorAll(".salad-flying-piece").forEach((piece) => piece.remove());
+            saladCurrentIngredient.classList.remove("chopped");
+            saladPrepIndex += 1;
+            updateSaladPrepScreen();
+            (saladPrepIndex === saladPrepOrder.ingredients.length ? saladReadyButton : saladChopButton).focus();
+          }, saladSweepDuration + saladSweepStagger * (saladSweepPieceOffsets.length - 1));
         }, saladChopDuration);
       }
 
