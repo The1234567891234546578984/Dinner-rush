@@ -2047,19 +2047,6 @@
         content: "";
       }
 
-      .movement-hint {
-        position: absolute;
-        bottom: 10px;
-        right: 10px;
-        max-width: calc(100% - 20px);
-        padding: 8px 10px;
-        border: 3px solid #38251d;
-        background: rgb(255 243 211 / 94%);
-        box-shadow: 3px 3px 0 rgb(56 37 29 / 45%);
-        font-size: 0.72rem;
-        font-weight: 900;
-      }
-
       .game-controls {
         position: absolute;
         z-index: 5;
@@ -2155,12 +2142,6 @@
 
         .restaurant-floor {
           inset-block-start: 270px;
-        }
-
-        .movement-hint {
-          bottom: 160px;
-          right: 10px;
-          max-width: calc(100% - 20px);
         }
 
         .kitchen-counter {
@@ -2796,7 +2777,6 @@
             <button id="serve-control" type="button" aria-label="Serve the prepared order">Serve</button>
           </div>
         </div>
-        <p class="movement-hint">WASD / arrows or on-screen buttons: move · Q: dash · E: interact · Space: serve</p>
       </div>
       <section class="salad-prep-screen" id="salad-prep-screen" role="dialog" aria-modal="true" aria-labelledby="salad-prep-title" hidden>
         <div class="salad-prep-panel">
